@@ -14,23 +14,37 @@
 <dialog id="settingsDialog" class="settings" aria-labelledby="settingsTitle">
   <form method="dialog" class="modal">
     <div class="topline"><h2 id="settingsTitle">關主設定</h2><button class="mini" value="close" aria-label="關閉設定">✕ 關閉</button></div>
-    <p class="muted">此設定只存在這台平板的瀏覽器中；學生不必登入。</p>
-    <label>聲音挑戰方式
-      <select id="audioMode"><option value="live">關主現場示範（預設）</option><option value="recorded">播放兩段已匯入錄音</option></select>
-    </label>
-    <p class="hint">現場搖奏順序為第一題竹管、第二題金屬管。每搖完一題，請孩子選一次材質。</p>
-    <div class="split">
-      <label>第一題錄音（竹管）<input type="file" id="audioFileA" accept="audio/*"></label>
-      <label>第二題錄音（金屬管）<input type="file" id="audioFileB" accept="audio/*"></label>
+    <div class="hint host-order">
+      <strong>現場搖奏順序</strong>
+      <div class="host-rounds"><span>第一題　竹管</span><span>第二題　金屬管</span></div>
+      <p>每搖完一題，請孩子選一次材質。</p>
     </div>
-    <p id="audioState" class="hint" role="status">未匯入錄音；可使用現場示範模式。</p>
-    <label class="checkline"><input id="skipVideo" type="checkbox">不播放開場影片，改用文化圖卡（活動現場加速）</label>
-    <label class="checkline"><input id="muteAudio" type="checkbox">靜音（影片靜音且需手動播放，關卡使用現場示範）</label>
+    <fieldset class="host-controls">
+      <legend>常用設定</legend>
+      <label class="checkline"><input id="muteAudio" type="checkbox"><span>網頁靜音<small>關閉影片和遊戲聲音。</small></span></label>
+      <label class="checkline"><input id="soundEffects" type="checkbox" checked><span>答對音效<small>播放答對旋律與過關語音。</small></span></label>
+      <label for="openingMode">開場方式
+        <select id="openingMode"><option value="video">播放影片</option><option value="card">直接看文化圖卡</option></select>
+      </label>
+    </fieldset>
+    <details id="advancedSettings" class="host-advanced">
+      <summary>進階設定 · 匯入真實臀鈴錄音</summary>
+      <div class="host-advanced-body">
+        <label>聲音挑戰方式
+          <select id="audioMode"><option value="live">關主現場搖奏（預設）</option><option value="recorded">播放兩段已匯入錄音</option></select>
+        </label>
+        <div class="split">
+          <label>第一題錄音（竹管）<input type="file" id="audioFileA" accept="audio/*"></label>
+          <label>第二題錄音（金屬管）<input type="file" id="audioFileB" accept="audio/*"></label>
+        </div>
+        <p id="audioState" class="hint" role="status">未匯入錄音，可使用現場搖奏。</p>
+        <button type="button" id="clearAudio" class="secondary">移除本機錄音</button>
+        <p class="tiny">請匯入兩段獲授權的真實臀鈴錄音。錄音只暫存在目前頁面，重新整理後需再次匯入。</p>
+      </div>
+    </details>
     <div class="settings-actions">
-      <button type="button" id="clearAudio" class="secondary">移除本機錄音</button>
       <button id="saveSettings" value="save" class="primary">儲存設定</button>
     </div>
-    <p class="tiny">使用教學用臀鈴發聲或穿戴時，請遵循器物製作者及文化工作者的指引。匯入或移除錄音會立即生效。錄音只暫存在目前頁面，重新整理後需再次匯入。</p>
   </form>
 </dialog>
 <script src="app.js" defer></script></body></html>

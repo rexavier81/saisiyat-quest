@@ -10,14 +10,15 @@ const soundQuestions = [
   { title: '第二題', key: 'B', answer: 'metal' },
 ];
 const huntQuestions = [
-  { title: '找材質', prompt: '先點左邊的材質，再點右邊對應的臀鈴圖。' },
+  { title: '找材質' },
   { title: '找構造', prompt: '管子是從哪裡掛下來的？請點一下圖上的位置。', region: 'hangers',
     hint: '往管子上方看，找找接住管子的細繩。', success: '找到了！短繩把管子掛在上方的布帶上。' },
   { title: '找發聲位置', prompt: '晃動時，圖上哪裡會互相碰到、發出聲音？請點一下。', region: 'tubes',
     hint: '再看看，哪幾根管子離得最近？', success: '答對了！找到發聲線索！圖中的管子晃動時會互相碰到。' },
 ];
 const celebration = new Audio('assets/sound-clear.mp3');
-celebration.preload = 'none';
+const correctSound = new Audio('assets/answer-correct.mp3');
+for (const audio of [celebration, correctSound]) audio.preload = 'none';
 const recording = new Audio();
 const audioData = { A: null, B: null };
 const matchedMaterials = new Set();
@@ -28,16 +29,16 @@ let soundAnswer = '';
 let huntStep = 0;
 let huntSolved = false;
 let huntFeedback = '';
-let selectedMaterial = '';
+let huntWrong = false;
 let tapPoint = null;
 let cultureChoice = '';
 let opened = false;
-let options = { mode: 'live', skipVideo: false, mute: false };
+let options = { mode: 'live', skipVideo: false, mute: false, effects: true };
 
 try {
   const stored = JSON.parse(localStorage.getItem('saisiyat-options') || '{}');
   options = { mode: stored?.mode === 'recorded' ? 'recorded' : 'live',
-    skipVideo: stored?.skipVideo === true, mute: stored?.mute === true };
+    skipVideo: stored?.skipVideo === true, mute: stored?.mute === true, effects: stored?.effects !== false };
 } catch {}
 
 function btn(label, action, kind = 'primary') {
@@ -100,7 +101,7 @@ function intro(showCard = options.skipVideo) {
   panel(`<span class="eyebrow">文化影片｜40 秒</span>
     <h2>先認識賽夏族和臀鈴</h2>
     <div class="video-wrap"><video id="introVideo" controls playsinline preload="metadata" ${options.mute ? 'muted' : ''}></video></div>
-    <p id="videoNote" class="muted fine">${options.mute ? '目前為靜音模式。可點擊播放，或閱讀文化圖卡。' : '影片結束後會自動進入下一關。'}</p>
+    <p id="videoNote" class="muted fine">${options.mute ? '目前為靜音模式，可以跟著影片字幕看。' : '影片結束後會自動進入下一關。'}</p>
     <div class="actions">${btn('閱讀文化圖卡', 'showCultureCard', 'secondary')}
       ${btn('略過影片，開始聲音挑戰 →', 'toSound', 'secondary')}</div>`);
 
@@ -111,8 +112,13 @@ function intro(showCard = options.skipVideo) {
   video.addEventListener('error', () => {
     $('videoNote').textContent = '影片目前無法播放，可改讀文化圖卡後繼續闖關。';
   }, { once: true });
+  if (options.mute) {
+    video.addEventListener('volumechange', () => {
+      if (!video.muted) video.muted = true;
+    });
+  }
   video.src = 'assets/intro.mp4';
-  if (!options.mute) video.play().catch(() => {});
+  video.play().catch(() => {});
 }
 
 function canPlayRecordings() {
@@ -121,6 +127,16 @@ function canPlayRecordings() {
 
 function sparks() {
   return '<span class="sparks" aria-hidden="true"><span>✦</span><span>★</span><span>✦</span></span>';
+}
+
+function celebrate(target, full = false) {
+  screen.querySelector(target)?.classList.add('answer-pop');
+  screen.insertAdjacentHTML('beforeend', `<div class="answer-celebration" aria-hidden="true">
+    <div class="celebration-card"><span class="celebration-stars"><span>✦</span><span>★</span><span>✦</span></span>
+      <strong>${full ? '聲音偵探過關！' : '答對了！'}</strong></div></div>`);
+  if (!options.mute && options.effects) {
+    (full ? celebration : correctSound).play().catch(() => {});
+  }
 }
 
 function sound() {
@@ -148,9 +164,7 @@ function answerSound(material) {
   soundAnswer = material;
   const correct = material === soundQuestions[soundStep].answer;
   render(correct ? (soundStep ? '[data-action="toHunt"]' : '[data-action="nextSound"]') : `[data-material="${material}"]`);
-  if (correct && soundStep === 1 && !options.mute) {
-    celebration.play().catch(() => {});
-  }
+  if (correct) celebrate('.answer-tile.correct', soundStep === 1);
 }
 
 function bellDiagram(material, interactive = false) {
@@ -171,35 +185,40 @@ function bellDiagram(material, interactive = false) {
   </div>`;
 }
 
+function nextMaterial() {
+  return matchedMaterials.has('bamboo') ? 'metal' : 'bamboo';
+}
+
 function materialMatch() {
-  const labels = Object.entries(materials).map(([key, label]) => `
-    <button type="button" class="match-card label-card" data-action="pickMaterial" data-material="${key}"
-      aria-pressed="${selectedMaterial === key}" ${matchedMaterials.has(key) ? 'disabled' : ''}>${label}</button>`).join('');
-  const pictures = ['metal', 'bamboo'].map((key, index) => `
-    <button type="button" class="match-card picture-card" data-action="matchPicture" data-material="${key}"
-      aria-label="${index ? '圖二：淺棕、有節紋的管子' : '圖一：銀灰、有光澤的管子'}" ${matchedMaterials.has(key) ? 'disabled' : ''}>
-      ${bellDiagram(key)}<span>${index ? '圖二' : '圖一'}</span></button>`).join('');
-  return `<div class="match-grid"><div class="match-column" aria-label="材質卡">${labels}</div>
-    <div class="match-links" aria-hidden="true">${[...matchedMaterials].map(key => `<span class="${key}"></span>`).join('')}</div>
-    <div class="match-column" aria-label="臀鈴示意圖">${pictures}</div></div>
+  const pictures = ['metal', 'bamboo'].map(key => {
+    const matched = matchedMaterials.has(key);
+    const description = key === 'bamboo' ? '淺棕、有節紋的管子' : '銀灰、有光澤的管子';
+    return `<button type="button" class="material-picture${matched ? ' matched' : ''}" data-action="matchPicture" data-material="${key}"
+      aria-label="${matched ? `${materials[key]}，已配對` : description}" ${huntSolved ? 'disabled' : ''}>
+      ${bellDiagram(key)}${matched ? `<span class="material-sticker">${materials[key]} <span aria-hidden="true">✓</span></span>` : ''}</button>`;
+  }).join('');
+  return `
+    <div class="material-prompt">${huntSolved ? '兩種材質都配好了！' : `哪張圖是<strong>${materials[nextMaterial()]}</strong>？`}</div>
+    <div class="grid2 material-grid" role="group" aria-label="臀鈴示意圖">${pictures}</div>
     <p class="fine muted">教學示意圖。觀察管子的顏色和表面。</p>`;
 }
 
 function matchPicture(material) {
-  if (!selectedMaterial) {
-    huntFeedback = '先選左邊一種材質，再來選圖。';
-  } else if (selectedMaterial === material) {
+  if (huntSolved) return;
+  const picture = `[data-action="matchPicture"][data-material="${material}"]`;
+  huntWrong = nextMaterial() !== material;
+  if (!huntWrong) {
     matchedMaterials.add(material);
-    selectedMaterial = '';
     huntSolved = matchedMaterials.size === 2;
-    huntFeedback = huntSolved ? '兩組都配對成功！找到材質線索。' : '連對了！再配另一組。';
-    render(huntSolved ? '[data-action="nextHunt"]' : '[data-action="pickMaterial"]:enabled');
-    screen.querySelector(`.match-links .${material}`).classList.add('new-link');
+    huntFeedback = huntSolved ? '找到材質線索！' : '竹管找到了！接著找金屬管。';
+    render(huntSolved ? '[data-action="nextHunt"]' : '.material-prompt');
+    celebrate(picture);
     return;
-  } else {
-    huntFeedback = '再試一次！竹管有節紋，這張金屬管示意圖畫成銀灰色。';
   }
-  render(`[data-action="matchPicture"][data-material="${material}"]`);
+  huntFeedback = nextMaterial() === 'bamboo'
+    ? '再試一次！找找管子上棕色的竹節紋。'
+    : '再試一次！找找銀灰色、表面亮亮的管子。';
+  render(picture);
 }
 
 function chooseRegion(button, event) {
@@ -211,9 +230,11 @@ function chooseRegion(button, event) {
   tapPoint = { x: (x - bounds.left) / bounds.width * 100, y: (y - bounds.top) / bounds.height * 100 };
   const question = huntQuestions[huntStep];
   huntSolved = button.dataset.region === question.region;
+  huntWrong = !huntSolved;
   huntFeedback = huntSolved ? question.success : question.hint;
   render(huntSolved ? (huntStep === 2 ? '[data-action="toCulture"]' : '[data-action="nextHunt"]')
     : `[data-region="${button.dataset.region}"]`);
+  if (huntSolved) celebrate('.correct-region');
 }
 
 function hunt() {
@@ -221,10 +242,9 @@ function hunt() {
   const count = huntStep + Number(huntSolved);
   panel(`<div class="eyebrow">🔎 臀鈴尋寶</div>
     <div class="question-heading"><h2>${question.title}</h2><span class="clue-count">找到 ${count}／3 個線索</span></div>
-    <p class="lead">${question.prompt}</p>
-    ${huntStep === 0 ? materialMatch() : `${bellDiagram('bamboo', true)}<p class="fine muted">教學示意圖</p>`}
-    ${huntFeedback ? `<div class="hint result ${huntSolved ? 'success' : (selectedMaterial || huntStep || !matchedMaterials.size ? 'error' : '')}" role="status">
-      ${huntSolved ? sparks() : ''}${huntFeedback}${huntSolved && huntStep === 2 ? ' 三個線索都找到了！' : ''}</div>` : ''}
+    ${huntStep === 0 ? materialMatch() : `<p class="lead">${question.prompt}</p>${bellDiagram('bamboo', true)}<p class="fine muted">教學示意圖</p>`}
+    ${huntFeedback ? `<div class="hint result ${huntWrong ? 'error' : 'success'}" role="status">
+      ${huntWrong ? '' : sparks()}${huntFeedback}${huntSolved && huntStep === 2 ? ' 三個線索都找到了！' : ''}</div>` : ''}
     ${huntSolved ? `<div class="actions">${huntStep === 2 ? btn('前往文化解謎 →', 'toCulture') : btn('找下一個線索 →', 'nextHunt')}</div>` : ''}`);
 }
 
@@ -258,7 +278,7 @@ function reward() {
 }
 
 function stopMedia() {
-  for (const audio of [recording, celebration]) {
+  for (const audio of [recording, celebration, correctSound]) {
     audio.pause();
     if (audio.currentTime) audio.currentTime = 0;
   }
@@ -271,7 +291,7 @@ function reset() {
   huntStep = 0;
   huntSolved = false;
   huntFeedback = '';
-  selectedMaterial = '';
+  huntWrong = false;
   tapPoint = null;
   matchedMaterials.clear();
   cultureChoice = '';
@@ -304,22 +324,22 @@ const actions = {
     go(2);
   },
   toHunt: () => go(3),
-  pickMaterial: button => {
-    selectedMaterial = button.dataset.material;
-    huntFeedback = '';
-    render(`[data-action="pickMaterial"][data-material="${selectedMaterial}"]`);
-  },
   matchPicture: button => matchPicture(button.dataset.material),
   chooseRegion,
   nextHunt: () => {
     huntStep++;
     huntSolved = false;
     huntFeedback = '';
+    huntWrong = false;
     tapPoint = null;
     go(3);
   },
   toCulture: () => go(4),
-  chooseFestival: () => { cultureChoice = 'festival'; render('[data-action="toReward"]'); },
+  chooseFestival: () => {
+    cultureChoice = 'festival';
+    render('[data-action="toReward"]');
+    celebrate('.scene-card.good');
+  },
   chooseSports: () => { cultureChoice = 'sports'; render('[data-action="chooseSports"]'); },
   toReward: () => go(5),
   openGift: () => { opened = true; render('.gift-open'); },
@@ -343,8 +363,10 @@ function audioStatus() {
 
 $('settingsBtn').onclick = () => {
   $('audioMode').value = options.mode;
-  $('skipVideo').checked = options.skipVideo;
+  $('openingMode').value = options.skipVideo ? 'card' : 'video';
   $('muteAudio').checked = options.mute;
+  $('soundEffects').checked = options.effects;
+  $('advancedSettings').open = false;
   audioStatus();
   $('settingsDialog').showModal();
 };
@@ -372,7 +394,8 @@ $('clearAudio').onclick = () => {
 };
 
 $('saveSettings').addEventListener('click', () => {
-  options = { mode: $('audioMode').value, skipVideo: $('skipVideo').checked, mute: $('muteAudio').checked };
+  options = { mode: $('audioMode').value, skipVideo: $('openingMode').value === 'card',
+    mute: $('muteAudio').checked, effects: $('soundEffects').checked };
   try { localStorage.setItem('saisiyat-options', JSON.stringify(options)); } catch {}
   render();
 });

@@ -1,7 +1,8 @@
 const CACHE_PREFIX = `saisiyat-quest:${self.registration.scope}:`;
-const CACHE = CACHE_PREFIX + 'v4';
+const CACHE = CACHE_PREFIX + 'v5';
 const MEDIA_TYPES = new Map([
   [new URL('assets/intro.mp4', self.registration.scope).href, 'video/mp4'],
+  [new URL('assets/answer-correct.mp3', self.registration.scope).href, 'audio/mpeg'],
   [new URL('assets/sound-clear.mp3', self.registration.scope).href, 'audio/mpeg'],
 ]);
 const FILES = [
