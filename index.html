@@ -3,6 +3,11 @@
 <body><main class="shell">
 <header class="mast"><div class="brand"><span class="brand-mark" aria-hidden="true">✦</span><span>賽夏族聲音探險家 <small>SAISIYAT CULTURE QUEST</small></span></div><div class="tools"><button id="settingsBtn" class="mini" aria-label="開啟關主設定">⚙ 關主設定</button><button id="restartBtn" class="mini" aria-label="重新開始">↻ 下一組</button></div></header>
 <div id="progress" class="progress" role="progressbar" aria-label="闖關進度" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><span></span></div>
+<ul class="quest-badges" aria-label="收集徽章" hidden>
+  <li data-badge><span aria-hidden="true">👂</span><span>聲音偵探</span><span class="badge-status">未取得</span></li>
+  <li data-badge><span aria-hidden="true">🔎</span><span>臀鈴尋寶</span><span class="badge-status">未取得</span></li>
+  <li data-badge><span aria-hidden="true">✦</span><span>文化解謎</span><span class="badge-status">未取得</span></li>
+</ul>
 <section id="screen" class="screen" aria-live="polite"></section>
 <footer class="foot"><span id="footStep">準備開始</span><span>小提醒：臀鈴為重要文化器物，請尊重使用規範</span></footer>
 </main>
@@ -13,17 +18,14 @@
     <label>聲音挑戰方式
       <select id="audioMode"><option value="live">關主現場示範（預設）</option><option value="recorded">播放兩段已匯入錄音</option></select>
     </label>
+    <p class="hint">現場搖奏順序為第一題竹管、第二題金屬管。每搖完一題，請孩子選一次材質。</p>
     <div class="split">
-      <label>聲音 A 對應材質<select id="answerA"><option value="bamboo">竹管</option><option value="metal">金屬管</option></select></label>
-      <label>聲音 B 對應材質<select id="answerB"><option value="metal">金屬管</option><option value="bamboo">竹管</option></select></label>
-    </div>
-    <div class="split">
-      <label>匯入聲音 A（MP3、M4A、WAV 等）<input type="file" id="audioFileA" accept="audio/*"></label>
-      <label>匯入聲音 B<input type="file" id="audioFileB" accept="audio/*"></label>
+      <label>第一題錄音（竹管）<input type="file" id="audioFileA" accept="audio/*"></label>
+      <label>第二題錄音（金屬管）<input type="file" id="audioFileB" accept="audio/*"></label>
     </div>
     <p id="audioState" class="hint" role="status">未匯入錄音；可使用現場示範模式。</p>
     <label class="checkline"><input id="skipVideo" type="checkbox">不播放開場影片，改用文化圖卡（活動現場加速）</label>
-    <label class="checkline"><input id="muteAudio" type="checkbox">靜音（開場影片需手動播放，聲音挑戰使用現場示範）</label>
+    <label class="checkline"><input id="muteAudio" type="checkbox">靜音（影片靜音且需手動播放，關卡使用現場示範）</label>
     <div class="settings-actions">
       <button type="button" id="clearAudio" class="secondary">移除本機錄音</button>
       <button id="saveSettings" value="save" class="primary">儲存設定</button>

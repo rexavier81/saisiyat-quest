@@ -1,5 +1,5 @@
 const CACHE_PREFIX = `saisiyat-quest:${self.registration.scope}:`;
-const CACHE = CACHE_PREFIX + 'v2';
+const CACHE = CACHE_PREFIX + 'v3';
 const VIDEO = new URL('assets/intro.mp4', self.registration.scope).href;
 const FILES = [
   './',
@@ -7,13 +7,14 @@ const FILES = [
   'style.css',
   'app.js',
   'manifest.webmanifest',
+  'assets/sound-clear.mp3',
 ].map(file => new URL(file, self.registration.scope).href);
 FILES.push(VIDEO);
 const SITE_URLS = new Set(FILES);
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE)
-    .then(cache => cache.addAll(FILES))
+    .then(cache => cache.addAll(FILES.map(url => new Request(url, { cache: 'reload' }))))
     .then(() => self.skipWaiting()));
 });
 
