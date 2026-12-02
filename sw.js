@@ -1,15 +1,17 @@
 const CACHE_PREFIX = `saisiyat-quest:${self.registration.scope}:`;
-const CACHE = CACHE_PREFIX + 'v3';
-const VIDEO = new URL('assets/intro.mp4', self.registration.scope).href;
+const CACHE = CACHE_PREFIX + 'v4';
+const MEDIA_TYPES = new Map([
+  [new URL('assets/intro.mp4', self.registration.scope).href, 'video/mp4'],
+  [new URL('assets/sound-clear.mp3', self.registration.scope).href, 'audio/mpeg'],
+]);
 const FILES = [
   './',
   'index.html',
   'style.css',
   'app.js',
   'manifest.webmanifest',
-  'assets/sound-clear.mp3',
 ].map(file => new URL(file, self.registration.scope).href);
-FILES.push(VIDEO);
+FILES.push(...MEDIA_TYPES.keys());
 const SITE_URLS = new Set(FILES);
 
 self.addEventListener('install', event => {
@@ -38,30 +40,31 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Browsers request byte ranges when playing or seeking within an MP4.
+  // Media players can request byte ranges even for short audio clips.
   const bounds = /^bytes=(\d*)-(\d*)$/i.exec(range);
-  if (request.url === VIDEO && bounds && (bounds[1] || bounds[2])) {
-    event.respondWith(cachedVideoRange(request, bounds[1], bounds[2]));
+  const mediaType = MEDIA_TYPES.get(request.url);
+  if (mediaType && bounds && (bounds[1] || bounds[2])) {
+    event.respondWith(cachedMediaRange(request, mediaType, bounds[1], bounds[2]));
   }
 });
 
-async function cachedVideoRange(request, first, last) {
+async function cachedMediaRange(request, mediaType, first, last) {
   const cache = await caches.open(CACHE);
-  const cached = await cache.match(VIDEO);
+  const cached = await cache.match(request.url);
   if (!cached) return fetch(request);
 
-  const video = await cached.blob();
-  const start = first ? Number(first) : Math.max(0, video.size - Number(last));
-  const end = first && last ? Math.min(Number(last), video.size - 1) : video.size - 1;
+  const media = await cached.blob();
+  const start = first ? Number(first) : Math.max(0, media.size - Number(last));
+  const end = first && last ? Math.min(Number(last), media.size - 1) : media.size - 1;
   const headers = new Headers({ 'Accept-Ranges': 'bytes' });
-  if (start >= video.size || start > end) {
-    headers.set('Content-Range', `bytes */${video.size}`);
+  if (start >= media.size || start > end) {
+    headers.set('Content-Range', `bytes */${media.size}`);
     return new Response(null, { status: 416, headers });
   }
 
-  const slice = video.slice(start, end + 1);
-  headers.set('Content-Type', cached.headers.get('Content-Type') || 'video/mp4');
+  const slice = media.slice(start, end + 1);
+  headers.set('Content-Type', cached.headers.get('Content-Type') || mediaType);
   headers.set('Content-Length', String(slice.size));
-  headers.set('Content-Range', `bytes ${start}-${end}/${video.size}`);
+  headers.set('Content-Range', `bytes ${start}-${end}/${media.size}`);
   return new Response(slice, { status: 206, headers });
 }
