@@ -411,8 +411,19 @@ $('saveSettings').addEventListener('click', () => {
   render();
 });
 
-if ('serviceWorker' in navigator && window.isSecureContext) {
-  navigator.serviceWorker.register('./sw.js').catch(error => {
+if ('serviceWorker' in navigator && window.isSecureContext && location.protocol.startsWith('http')) {
+  const release = new URL(document.currentScript.src).searchParams.get('v');
+  navigator.serviceWorker.addEventListener('message', event => {
+    if (event.data?.type === 'quest-release' && event.data.version !== release) {
+      $('updateNotice').hidden = false;
+    }
+  });
+  $('reloadQuest').onclick = () => location.reload();
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(registration => {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && navigator.onLine) registration.update().catch(() => {});
+    });
+  }).catch(error => {
     console.warn('離線快取設定失敗', error);
   });
 }

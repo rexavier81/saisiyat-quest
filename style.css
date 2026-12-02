@@ -2,6 +2,9 @@
 
 /* Mission controls and celebrations */
 .mast .mini{min-height:44px}
+.update-notice{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding:6px 8px 6px 14px;border-radius:12px;background:#ffe8af;color:#4c3511;font-size:14px}
+.update-notice[hidden]{display:none}
+.update-notice .mini{min-height:44px;flex:none}
 .quest-badges{list-style:none;display:flex;justify-content:center;gap:8px;padding:0;margin:10px 0 0}
 .quest-badges[hidden]{display:none}
 .quest-badges li{display:flex;align-items:center;gap:5px;padding:4px 10px;border-radius:99px;background:#eff5ee;color:#4d6359;font-weight:800;font-size:13px;white-space:nowrap}

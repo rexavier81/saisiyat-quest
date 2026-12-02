@@ -1,5 +1,8 @@
 const CACHE_PREFIX = `saisiyat-quest:${self.registration.scope}:`;
-const CACHE = CACHE_PREFIX + 'v6';
+const RELEASE = '7';
+const CACHE = CACHE_PREFIX + 'v' + RELEASE;
+const HOME = new URL(self.registration.scope);
+const INDEX = new URL('index.html', HOME);
 const MEDIA_TYPES = new Map([
   [new URL('assets/intro.mp4', self.registration.scope).href, 'video/mp4'],
   [new URL('assets/answer-correct.mp3', self.registration.scope).href, 'audio/mpeg'],
@@ -8,8 +11,8 @@ const MEDIA_TYPES = new Map([
 const FILES = [
   './',
   'index.html',
-  'style.css',
-  'app.js',
+  `style.css?v=${RELEASE}`,
+  `app.js?v=${RELEASE}`,
   'manifest.webmanifest',
   'assets/pastay-ceremony.jpg',
   'assets/school-sports-relay.jpg',
@@ -24,16 +27,31 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys
-      .filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE)
-      .map(key => caches.delete(key))))
-    .then(() => self.clients.claim()));
+  event.waitUntil(activate());
 });
+
+async function activate() {
+  const keys = await caches.keys();
+  await Promise.all(keys
+    .filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE)
+    .map(key => caches.delete(key)));
+  await self.clients.claim();
+  for (const client of await self.clients.matchAll({ type: 'window' })) {
+    client.postMessage({ type: 'quest-release', version: RELEASE });
+  }
+}
 
 self.addEventListener('fetch', event => {
   const request = event.request;
-  if (request.method !== 'GET' || !SITE_URLS.has(request.url)) return;
+  if (request.method !== 'GET') return;
+  if (request.mode === 'navigate') {
+    const url = new URL(request.url);
+    if (url.origin === HOME.origin && (url.pathname === HOME.pathname || url.pathname === INDEX.pathname)) {
+      event.respondWith(loadPage(request));
+      return;
+    }
+  }
+  if (!SITE_URLS.has(request.url)) return;
 
   const range = request.headers.get('range');
   if (!range) {
@@ -50,6 +68,22 @@ self.addEventListener('fetch', event => {
     event.respondWith(cachedMediaRange(request, mediaType, bounds[1], bounds[2]));
   }
 });
+
+async function loadPage(request) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2500);
+  let response;
+  try {
+    response = await fetch(request.url, { cache: 'no-cache', signal: controller.signal });
+    if (response.ok) return response;
+  } catch {
+    // Use the precached page when the network is unavailable or too slow.
+  } finally {
+    clearTimeout(timer);
+  }
+  const cache = await caches.open(CACHE);
+  return await cache.match(HOME.href) || response || Response.error();
+}
 
 async function cachedMediaRange(request, mediaType, first, last) {
   const cache = await caches.open(CACHE);
