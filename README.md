@@ -15,7 +15,10 @@
 - **目前沒有附上兩段真實臀鈴錄音。** 預設由關主用教學用器物現場示範。要使用錄音模式，請在關主設定匯入獲授權的竹管、金屬管錄音，選擇錄音模式並關閉靜音。音檔只暫存在目前頁面，重新整理後需重新匯入。缺少任一段錄音時，畫面會顯示現場搖奏指引。聲音偵探過關的恭喜語音可在關主設定中靜音。
 - 尋寶使用自製教學示意圖。文化背景可參閱[原民會賽夏族介紹](https://www.cip.gov.tw/zh-tw/tribe/grid-list/8DF9561F4FCC6AF4D0636733C6861689/info.html?cumid=8F19BF08AE220D65)與[國立臺灣史前文化博物館藏品說明](https://icloud.nmp.gov.tw/collection/CollectionContent?Type=3&a=182&id=20010200001&p=1784)。
 - 文化重點：賽夏族巴斯達隘（矮靈祭）與臀鈴的祭儀關聯；竹管／金屬管聲音的觀察；辨識材料及構造。避免競速穿戴或模仿正式祭儀。
-- 本版不使用未獲授權的博物館照片、祭儀影像、祭歌或網路錄音。
+
+## 文化解謎照片
+- 賽夏族巴斯達隘（矮靈祭）。冠群攝影公司拍攝，交通部觀光署製作，2002 年。[賽夏族矮靈祭活動](https://media.taiwan.net.tw/zh-tw/portal/media/collection/37095_ph_20030110)，[政府資料開放授權條款第 1 版](https://data.gov.tw/license)，轉為網頁版 JPEG。
+- 苗栗海口國小運動會接力賽。曾成訓攝，2014 年。[Wikimedia Commons 原圖](https://commons.wikimedia.org/wiki/File:2014-11-15_Relay_race_on_the_Sports_day_of_Haikou_Elementary_School_%28Zhunan%29.jpg)，[CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)，已縮小尺寸。
 
 ## 活動建議時間
 - 文化影片 40 秒（可於關主設定切換成圖卡縮短時間）

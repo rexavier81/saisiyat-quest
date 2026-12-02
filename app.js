@@ -252,17 +252,28 @@ function culture() {
   const correct = cultureChoice === 'festival';
   panel(`<div class="eyebrow">✨ 文化解謎</div><h2>解開臀鈴的文化祕密</h2>
     <p class="lead">臀鈴主要與賽夏族哪一項傳統文化活動有關？</p>
-    <div class="grid2">
+    <div class="grid2 culture-choices">
       <button type="button" data-action="chooseFestival" class="scene-card${correct ? ' good' : ''}" ${correct ? 'disabled' : ''}>
-        <span class="scene-graphic" aria-hidden="true">👥 ♪</span><strong>賽夏族巴斯達隘（矮靈祭）</strong></button>
+        <img class="scene-photo festival-photo" src="assets/pastay-ceremony.jpg" width="804" height="546" alt="身穿傳統服飾、背著臀鈴的賽夏族人">
+        <span class="scene-label"><strong>賽夏族巴斯達隘（矮靈祭）</strong><small>苗栗祭典現場，2002 年</small></span>
+      </button>
       <button type="button" data-action="chooseSports" class="scene-card${cultureChoice === 'sports' ? ' bad' : ''}" ${correct ? 'disabled' : ''}>
-        <span class="scene-graphic alt" aria-hidden="true">🏃 🏅</span><strong>學校運動會</strong></button>
+        <img class="scene-photo sports-photo" src="assets/school-sports-relay.jpg" width="960" height="641" alt="學生在跑道上等候接棒">
+        <span class="scene-label"><strong>學校運動會</strong><small>苗栗海口國小接力賽，2014 年</small></span>
+      </button>
     </div>
     ${cultureChoice ? `<div class="hint result ${correct ? 'success' : 'error'}" role="status">${correct
       ? sparks() + '答對了！臀鈴是賽夏族巴斯達隘（矮靈祭）的重要祭儀器物。'
       : '再試一次！想想賽夏族的重要傳統祭典。'}</div>` : ''}
     ${correct ? `<div class="actions">${btn('🎁 解鎖過關獎勵 →', 'toReward')}</div>` : ''}
-    <div class="note">畫面為情境示意。祭儀歌舞與器物使用須尊重賽夏族文化規範。</div>`);
+    <div class="note">祭儀歌舞與器物使用須尊重賽夏族文化規範。</div>
+    <details class="photo-credits">
+      <summary>照片來源與授權</summary>
+      <ul>
+        <li><a href="https://media.taiwan.net.tw/zh-tw/portal/media/collection/37095_ph_20030110">賽夏族矮靈祭活動</a>，冠群攝影公司拍攝、交通部觀光署製作，2002 年。依<a href="https://data.gov.tw/license">政府資料開放授權條款第 1 版</a>釋出，轉為適合網頁使用的 JPEG。</li>
+        <li><a href="https://commons.wikimedia.org/wiki/File:2014-11-15_Relay_race_on_the_Sports_day_of_Haikou_Elementary_School_(Zhunan).jpg">海口國小運動會接力賽</a>，曾成訓攝，2014 年。<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>，已縮小尺寸。</li>
+      </ul>
+    </details>`);
 }
 
 function reward() {
