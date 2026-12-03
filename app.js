@@ -10,36 +10,37 @@ const soundQuestions = [
   { title: '第二題', key: 'B', answer: 'metal' },
 ];
 const huntQuestions = [
-  { title: '找材質' },
-  { title: '找構造', prompt: '掛著竹管的珠串是從哪裡垂下來的？請點一下接在布帶上的位置。', region: 'hangers',
+  { title: '找鏡子', photo: 'full', prompt: '你能發現鏡子在哪裡嗎？', region: 'mirror',
+    hint: '看看紅白花紋中間，找找一個有反光的圓形。', success: '找到了！紅白織紋中間有一面圓鏡。' },
+  { title: '找彩珠', photo: 'detail', prompt: '哪裡有好幾排彩色珠子？', region: 'beads',
+    hint: '沿著布面邊緣看，找找一顆顆串在一起的彩珠。', success: '找到了！彩珠沿著布面邊緣排列，讓臀鈴更亮眼。' },
+  { title: '找懸掛處', photo: 'parts', prompt: '掛著竹管的珠串，是從哪裡垂下來的？', region: 'hangers',
     hint: '沿著珠串往上看，找紅白布帶的下緣。', success: '找到了！珠串從紅白布帶的下緣垂下來。' },
-  { title: '找發聲位置', prompt: '晃動時，圖上哪裡會互相碰到、發出聲音？請點一下。', region: 'tubes',
-    hint: '再看看，哪幾根管子離得最近？', success: '答對了！找到發聲線索！圖中的管子晃動時會互相碰到。' },
-  { title: '找裝飾' },
+  { title: '找發聲位置', photo: 'parts', prompt: '想想剛才搖臀鈴的聲音。晃動時，哪裡會碰在一起發出聲音？', region: 'tubes',
+    hint: '再看看照片的下方，哪幾根管子離得最近？', success: '找到了！相鄰的竹管晃動時會碰在一起，發出聲音。' },
 ];
 const photos = {
   full: ['bell-bamboo.jpg', 800, 1092],
   parts: ['bell-bamboo-parts.jpg', 900, 690],
-  metal: ['bell-metal.jpg', 900, 690],
   detail: ['bell-decoration.jpg', 780, 720],
 };
-const parts = [
-  { key: 'band', label: '上方的紅白織紋布帶', bounds: [20, 1, 65, 11] },
-  { key: 'hangers', label: '紅白布帶下緣與珠串的交接處', bounds: [19, 12, 67, 16] },
-  { key: 'beads', label: '中段的珠串', bounds: [18, 28, 68, 28] },
-  { key: 'tubes', label: '下方相鄰的竹管', bounds: [4, 57, 94, 41] },
-];
-const decorations = [
-  { key: 'mirror', label: '小鏡子', words: ['亮亮的', '有弧形'], bounds: [42, 1, 20, 21] },
-  { key: 'beads', label: '彩色珠飾', words: ['好多顏色', '排成一串'], bounds: [14, 22, 66, 48] },
-  { key: 'pattern', label: '布上的織紋', words: ['形狀重複', '有好幾種顏色'], bounds: [16, 72, 67, 27] },
-];
+const photoRegions = {
+  full: [{ key: 'mirror', label: '紅白織紋中間的圓鏡', bounds: [41, 19, 20, 14], shape: 'round' }],
+  detail: [
+    { key: 'beads', label: '布面左邊的彩珠', bounds: [24, 21, 11, 38], angle: 29, shape: 'round' },
+    { key: 'beads', label: '布面右邊的彩珠', bounds: [63, 18, 11, 43], angle: -23, shape: 'round' },
+    { key: 'beads', label: '布面下緣的彩珠', bounds: [12, 53, 69, 15], shape: 'strand' },
+  ],
+  parts: [
+    { key: 'hangers', label: '紅白布帶下緣與珠串的交接處', bounds: [19, 12, 67, 16], shape: 'strand' },
+    { key: 'tubes', label: '下方相鄰的竹管', bounds: [4, 57, 94, 41] },
+  ],
+};
 const celebration = new Audio('assets/sound-clear.mp3');
 const correctSound = new Audio('assets/answer-correct.mp3');
 for (const audio of [celebration, correctSound]) audio.preload = 'none';
 const recording = new Audio();
 const audioData = { A: null, B: null };
-const matchedMaterials = new Set();
 
 let stage = 0;
 let soundStep = 0;
@@ -47,11 +48,7 @@ let soundAnswer = '';
 let readyForSound = false;
 let huntStep = 0;
 let huntSolved = false;
-let huntFeedback = '';
-let huntWrong = false;
 let tapPoint = null;
-let decorationChoice = '';
-let observation = '';
 let recordingStarted = false;
 let recordingFailed = false;
 let cultureChoice = '';
@@ -78,7 +75,7 @@ function updateProgress() {
   $('footStep').textContent = ['歡迎參加', '文化故事', '聲音偵探', '臀鈴尋寶', '文化解謎', '過關獎勵'][stage];
   badges.hidden = stage === 0;
   const earned = [stage > 2 || (soundStep === 1 && soundAnswer === 'metal'),
-    stage > 3 || (huntStep === huntQuestions.length - 1 && huntSolved), cultureChoice === 'festival' || stage === 5];
+    stage > 3 || huntStep + Number(huntSolved) === huntQuestions.length, cultureChoice === 'festival' || stage === 5];
   badges.querySelectorAll('[data-badge]').forEach((badge, index) => {
     badge.classList.toggle('earned', earned[index]);
     badge.querySelector('.badge-status').textContent = earned[index] ? '已取得' : '未取得';
@@ -203,91 +200,62 @@ function photo(key, alt = '') {
   return `<img class="bell-photo" src="assets/${file}" width="${width}" height="${height}" alt="${alt}">`;
 }
 
-function photoBoard(key, regions, action, selected = '') {
-  const targets = regions.map(({ key, label, bounds: [x, y, width, height] }) => `
-    <button type="button" class="photo-target${selected === key ? ' correct-region' : ''}" data-action="${action}"
-      data-region="${key}" aria-label="${label}"
-      style="left:${x}%;top:${y}%;width:${width}%;height:${height}%"
-      ${huntSolved ? 'disabled' : ''}></button>`).join('');
-  return `<div class="photo-board${key === 'detail' ? ' photo-board-detail' : ''}" role="group" aria-label="臀鈴實拍照片，可點選部位">
-    ${photo(key)}${targets}
-    ${tapPoint ? `<span aria-hidden="true" class="tap-ripple" style="--tap-x:${tapPoint.x}%;--tap-y:${tapPoint.y}%"></span>` : ''}
+function photoBoard(photoKey, question) {
+  const targets = photoRegions[photoKey].map(({ key, label, bounds: [x, y, width, height], shape, angle = 0 }) => {
+    const highlight = !question || (huntSolved && question.region === key);
+    const attributes = `class="photo-target${shape ? ' ' + shape : ''}${highlight ? ' correct-region' : ''}"
+      data-region="${key}" style="left:${x}%;top:${y}%;width:${width}%;height:${height}%;transform:rotate(${angle}deg)"`;
+    return question
+      ? `<button type="button" ${attributes} data-action="chooseRegion" aria-label="${label}" ${huntSolved ? 'disabled' : ''}></button>`
+      : `<span ${attributes} aria-hidden="true"></span>`;
+  }).join('');
+  return `<div class="photo-board photo-board-${photoKey}" ${question ? 'data-hunt-photo role="group" aria-label="臀鈴實拍照片，可點選部位"' : 'aria-hidden="true"'}>
+    ${photo(photoKey)}${targets}
+    ${question && tapPoint ? `<span aria-hidden="true" class="tap-ripple" style="--tap-x:${tapPoint.x}%;--tap-y:${tapPoint.y}%"></span>` : ''}
   </div>`;
 }
 
-function nextMaterial() {
-  return matchedMaterials.has('bamboo') ? 'metal' : 'bamboo';
-}
-
-function materialMatch() {
-  const pictures = ['metal', 'bamboo'].map(key => {
-    const matched = matchedMaterials.has(key);
-    const description = key === 'bamboo' ? '淺棕、有節紋的管子' : '銀灰、有光澤的管子';
-    return `<button type="button" class="material-picture${matched ? ' matched' : ''}" data-action="matchPicture" data-material="${key}"
-      aria-label="${matched ? `${materials[key]}，已配對` : description}" ${huntSolved ? 'disabled' : ''}>
-      ${photo(key === 'bamboo' ? 'parts' : 'metal')}${matched ? `<span class="material-sticker">${materials[key]} <span aria-hidden="true">✓</span></span>` : ''}</button>`;
-  }).join('');
-  return `
-    <div class="material-prompt">${huntSolved ? '兩種材質都配好了！' : `哪張圖是<strong>${materials[nextMaterial()]}</strong>？`}</div>
-    <div class="grid2 material-grid" role="group" aria-label="兩張臀鈴實拍照片">${pictures}</div>
-    <p class="fine muted">看看下面一排管子的顏色和表面。</p>`;
-}
-
-function matchPicture(material) {
-  if (huntSolved) return;
-  const picture = `[data-action="matchPicture"][data-material="${material}"]`;
-  huntWrong = nextMaterial() !== material;
-  if (!huntWrong) {
-    matchedMaterials.add(material);
-    huntSolved = matchedMaterials.size === 2;
-    huntFeedback = huntSolved ? '找到材質線索！' : '竹管找到了！接著找金屬管。';
-    render(huntSolved ? '[data-action="nextHunt"]' : '.material-prompt');
-    celebrate(picture);
-    return;
-  }
-  huntFeedback = nextMaterial() === 'bamboo'
-    ? '再試一次！找找管子上棕色的竹節紋。'
-    : '再試一次！找找銀灰色、表面亮亮的管子。';
-  render(picture);
-}
-
-function chooseRegion(button, event) {
-  if (huntSolved) return;
-  const bounds = screen.querySelector('.photo-board').getBoundingClientRect();
-  const buttonBounds = button.getBoundingClientRect();
-  const x = event.detail ? event.clientX : buttonBounds.left + buttonBounds.width / 2;
-  const y = event.detail ? event.clientY : buttonBounds.top + buttonBounds.height / 2;
-  tapPoint = { x: (x - bounds.left) / bounds.width * 100, y: (y - bounds.top) / bounds.height * 100 };
+function chooseRegion(key, event, button) {
   const question = huntQuestions[huntStep];
-  huntSolved = button.dataset.region === question.region;
-  huntWrong = !huntSolved;
-  huntFeedback = huntSolved ? question.success : question.hint;
-  render(huntSolved ? '[data-action="nextHunt"]'
-    : `[data-region="${button.dataset.region}"]`);
+  if (huntSolved || !question) return;
+  const bounds = screen.querySelector('[data-hunt-photo]').getBoundingClientRect();
+  const center = button?.getBoundingClientRect() || bounds;
+  const x = event.detail ? event.clientX : center.left + center.width / 2;
+  const y = event.detail ? event.clientY : center.top + center.height / 2;
+  tapPoint = { x: (x - bounds.left) / bounds.width * 100, y: (y - bounds.top) / bounds.height * 100 };
+  huntSolved = key === question.region;
+  render(huntSolved ? '[data-action="nextHunt"]' : '.hunt-prompt');
   if (huntSolved) celebrate('.correct-region');
 }
 
-function artHunt() {
-  const detail = decorations.find(item => item.key === decorationChoice);
-  return `<div class="grid2 art-layout">
-    ${photoBoard('detail', decorations, 'chooseDecoration', decorationChoice)}
-    <div><p class="lead">${detail ? `你選了<strong>${detail.label}</strong>。你注意到什麼？` : '在照片上點一處你想仔細看的裝飾。'}</p>
-    <div class="art-choices">${detail ? detail.words.map(word => `<button type="button" class="secondary" data-action="describeDecoration"
-      data-word="${word}" aria-pressed="${observation === word}" ${huntSolved ? 'disabled' : ''}>${word}</button>`).join('') : ''}</div>
-    ${huntSolved ? `<p class="hint result success" role="status">你發現了${detail.label}的特色：${observation}！四個線索都找到了。</p>` : ''}
-    </div></div>`;
+function huntRecap() {
+  panel(`<div class="eyebrow">🔎 臀鈴尋寶</div>
+    <div class="question-heading"><h2>四個線索都找到了！</h2><span class="clue-count">找到 4／4 個線索</span></div>
+    <div class="hunt-recap-photos">
+      <figure>${photoBoard('full')}<figcaption>圓鏡</figcaption></figure>
+      <figure>${photoBoard('detail')}<figcaption>彩珠</figcaption></figure>
+      <figure>${photoBoard('parts')}<figcaption>懸掛處與竹管</figcaption></figure>
+    </div>
+    <p class="hint hunt-recap-text">鏡子和彩珠裝飾臀鈴，珠串吊起竹管。竹管一晃就會碰出聲音，讓族人跟著同一個節奏舞動。</p>
+    <div class="actions">${btn('前往文化解謎 →', 'toCulture')}</div>`);
 }
 
 function hunt() {
   const question = huntQuestions[huntStep];
+  if (!question) return huntRecap();
   const count = huntStep + Number(huntSolved);
+  const last = huntStep === huntQuestions.length - 1;
   panel(`<div class="eyebrow">🔎 臀鈴尋寶</div>
     <div class="question-heading"><h2>${question.title}</h2><span class="clue-count">找到 ${count}／${huntQuestions.length} 個線索</span></div>
-    ${huntStep === 0 ? materialMatch() : huntStep === huntQuestions.length - 1 ? artHunt()
-      : `<p class="lead">${question.prompt}</p>${photoBoard('parts', parts, 'chooseRegion', huntSolved ? question.region : '')}`}
-    ${huntFeedback ? `<div class="hint result ${huntWrong ? 'error' : 'success'}" role="status">
-      ${huntWrong ? '' : sparks()}${huntFeedback}</div>` : ''}
-    ${huntSolved ? `<div class="actions">${huntStep === huntQuestions.length - 1 ? btn('前往文化解謎 →', 'toCulture') : btn('找下一個線索 →', 'nextHunt')}</div>` : ''}`);
+    <div class="grid2 hunt-layout">
+      <div class="hunt-copy">
+        <p class="lead hunt-prompt">${question.prompt}<span>請點照片上的位置。</span></p>
+        ${tapPoint ? `<div class="hint result ${huntSolved ? 'success' : 'error'}" role="status">
+          ${huntSolved ? sparks() + question.success : question.hint}</div>` : ''}
+        ${huntSolved ? `<div class="actions">${btn(last ? '回顧四個線索 →' : '找下一個線索 →', 'nextHunt')}</div>` : ''}
+      </div>
+      ${photoBoard(question.photo, question)}
+    </div>`);
 }
 
 function culture() {
@@ -345,12 +313,7 @@ function reset() {
   recordingFailed = false;
   huntStep = 0;
   huntSolved = false;
-  huntFeedback = '';
-  huntWrong = false;
   tapPoint = null;
-  decorationChoice = '';
-  observation = '';
-  matchedMaterials.clear();
   cultureChoice = '';
   opened = false;
   go(0);
@@ -389,22 +352,10 @@ const actions = {
     go(2);
   },
   toHunt: () => go(3),
-  matchPicture: button => matchPicture(button.dataset.material),
-  chooseRegion,
-  chooseDecoration: button => {
-    decorationChoice = button.dataset.region;
-    render('.art-choices button');
-  },
-  describeDecoration: button => {
-    observation = button.dataset.word;
-    huntSolved = true;
-    render('[data-action="toCulture"]');
-  },
+  chooseRegion: (button, event) => chooseRegion(button.dataset.region, event, button),
   nextHunt: () => {
     huntStep++;
     huntSolved = false;
-    huntFeedback = '';
-    huntWrong = false;
     tapPoint = null;
     go(3);
   },
@@ -422,7 +373,11 @@ const actions = {
 
 screen.addEventListener('click', event => {
   const button = event.target.closest('button[data-action]');
-  if (button && !button.disabled) actions[button.dataset.action]?.(button, event);
+  if (button) {
+    if (!button.disabled) actions[button.dataset.action]?.(button, event);
+  } else if (event.target.closest('[data-hunt-photo]')) {
+    chooseRegion('', event);
+  }
 });
 
 function setRecordingStatus(text, ready) {
