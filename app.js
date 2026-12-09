@@ -119,7 +119,7 @@ function intro(showCard = options.skipVideo) {
     panel(`<p class="eyebrow">文化故事</p><h2>賽夏族與臀鈴</h2>
       <div class="grid2 culture-story">${photo('full', '有圓鏡、紅白織紋、珠串和竹管的臀鈴')}
       <div><p class="lead"><strong>臀鈴</strong>（katapa:ngasan）是賽夏族<strong>巴斯達隘（矮靈祭）</strong>使用的重要器物。祭典時，族人用雙肩背起臀鈴，再用繩子固定在腰間。</p>
-      <p>傳統臀鈴多用細竹管和薏苡果實，以藤皮串在一起。後來也有人用銅管等金屬管。仔細看，布面上還可以有小鏡子、珠飾和織紋。</p>
+      <p>早期，族人用藤皮把細竹管和薏苡果實穿在一起，做成臀鈴。後來，細竹管逐漸換成銅管。仔細看，布面上還可以有小鏡子、珠飾和織紋。</p>
       <p>傳說雷女教賽夏族人種田。後人把兩道閃電交織成圖案來紀念她，這就是<strong>雷女紋</strong>。</p>
       <p>舞步一動，管子碰在一起就會發出聲音。族人跟著鈴聲起舞，也有招福避邪的寓意。</p></div></div>
       <div class="actions">${btn('我準備好了 →', 'toSound')}</div>`);
