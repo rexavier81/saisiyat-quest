@@ -44,6 +44,7 @@
 .photo-target{position:absolute;z-index:1;background:transparent;border:3px solid transparent;border-radius:22px}
 .photo-target.round{border-radius:50%}
 .photo-target.strand{border-radius:18px}
+.photo-target.expanded{z-index:2;border-radius:22% 25% 16% 18% / 21% 54% 28% 33%}
 .photo-target:disabled{opacity:1;cursor:default}
 .photo-target.correct-region{border-color:#0f6b4b;box-shadow:inset 0 0 0 3px #f0ffdc,0 0 18px #083b29a0;background:#c3ffab39;animation:region-glow .65s ease-out both}
 .hunt-recap-photos{display:grid;grid-template-columns:.75fr 1fr 1.14fr;gap:clamp(9px,2vw,22px);margin-top:18px}

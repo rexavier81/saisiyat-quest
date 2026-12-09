@@ -32,13 +32,15 @@ const photoRegions = {
     { key: 'beads', label: '布面下緣的彩珠', bounds: [12, 53, 69, 15], shape: 'strand' },
   ],
   parts: [
-    { key: 'hangers', label: '紅白布帶下緣與珠串的交接處', bounds: [19, 12, 67, 16], shape: 'strand' },
+    { key: 'hangers', label: '紅白布帶下緣與垂下的珠串', bounds: [19, 12, 67, 16],
+      answerBounds: [8, 3, 85, 65], shape: 'strand' },
     { key: 'tubes', label: '下方相鄰的竹管', bounds: [4, 57, 94, 41] },
   ],
 };
 const celebration = new Audio('assets/sound-clear.mp3');
 const correctSound = new Audio('assets/answer-correct.mp3');
-for (const audio of [celebration, correctSound]) audio.preload = 'none';
+const giftMusic = new Audio('assets/gift-fanfare.mp3');
+for (const audio of [celebration, correctSound, giftMusic]) audio.preload = 'none';
 const recording = new Audio();
 const audioData = { A: null, B: null };
 
@@ -201,9 +203,12 @@ function photo(key, alt = '') {
 }
 
 function photoBoard(photoKey, question) {
-  const targets = photoRegions[photoKey].map(({ key, label, bounds: [x, y, width, height], shape, angle = 0 }) => {
-    const highlight = !question || (huntSolved && question.region === key);
-    const attributes = `class="photo-target${shape ? ' ' + shape : ''}${highlight ? ' correct-region' : ''}"
+  const targets = photoRegions[photoKey].map(({ key, label, bounds, answerBounds, shape, angle = 0 }) => {
+    const isAnswer = question?.region === key;
+    const expanded = isAnswer && answerBounds;
+    const [x, y, width, height] = expanded || bounds;
+    const highlight = !question || (huntSolved && isAnswer);
+    const attributes = `class="photo-target${shape ? ' ' + shape : ''}${expanded ? ' expanded' : ''}${highlight ? ' correct-region' : ''}"
       data-region="${key}" style="left:${x}%;top:${y}%;width:${width}%;height:${height}%;transform:rotate(${angle}deg)"`;
     return question
       ? `<button type="button" ${attributes} data-action="chooseRegion" aria-label="${label}" ${huntSolved ? 'disabled' : ''}></button>`
@@ -298,7 +303,7 @@ function reward() {
 }
 
 function stopMedia() {
-  for (const audio of [recording, celebration, correctSound]) {
+  for (const audio of [recording, celebration, correctSound, giftMusic]) {
     audio.pause();
     if (audio.currentTime) audio.currentTime = 0;
   }
@@ -367,7 +372,11 @@ const actions = {
   },
   chooseSports: () => { cultureChoice = 'sports'; render('[data-action="chooseSports"]'); },
   toReward: () => go(5),
-  openGift: () => { opened = true; render('.gift-open'); },
+  openGift: () => {
+    opened = true;
+    render('.gift-open');
+    if (!options.mute && options.effects) giftMusic.play().catch(() => {});
+  },
   reset,
 };
 
