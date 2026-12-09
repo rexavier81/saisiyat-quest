@@ -179,6 +179,9 @@ body{color:var(--ink);background:radial-gradient(ellipse at 10% 0,#f0d8cd 0,tran
 .question-reader{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 .question-reader .secondary{min-height:44px;padding:7px 13px;font-size:clamp(14px,1.7vw,17px)}
 .hunt-copy .question-reader{margin:10px 0}
+.explanation-actions .question-reader{margin:0}
+.explanation-actions [hidden]{display:none}
+.explanation-actions button:disabled{cursor:default;opacity:.55}
 .result>span:last-child{min-width:0}
 .scene-label strong{font-size:clamp(14px,1.75vw,19px)}
 .festival-alias{white-space:nowrap}

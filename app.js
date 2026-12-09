@@ -45,6 +45,14 @@ const rewardMusic = new Audio();
 const audioData = { A: null, B: null };
 let recordingPlay = null;
 let readingSoundQuestion = false;
+let questMusicContext;
+let questMusicGain;
+let questMusicBuffer;
+let questMusicSource;
+let questMusicOffset = 0;
+let questMusicStart = 0;
+let heardExplanation = '';
+let explanationTimer;
 
 let stage = 0;
 let soundStep = 0;
@@ -67,6 +75,17 @@ try {
 
 function btn(label, action, kind = 'primary') {
   return `<button type="button" class="${kind}" data-action="${action}">${label}</button>`;
+}
+
+function explanationControls(key, label, action) {
+  const locked = heardExplanation !== key;
+  return `<div class="actions explanation-actions">
+    <button type="button" class="primary" data-action="${action}" data-explanation-next="${key}" ${locked ? 'disabled' : ''}>${label}</button>
+    <div class="question-reader" data-explanation-reader ${locked ? '' : 'hidden'}>
+      <span class="muted" data-explanation-status role="status">請先聽完解說。</span>
+      <button type="button" class="secondary" data-action="retryExplanation" data-explanation="${key}" hidden>▶ 播放解說</button>
+    </div>
+  </div>`;
 }
 
 function panel(content, hero = false) {
@@ -96,6 +115,7 @@ function render(focus = '', { keepMedia = false } = {}) {
     target?.focus({ preventScroll: true });
     if (focus !== 'h1, h2') target?.scrollIntoView({ block: 'nearest' });
   }
+  syncQuestMusic();
 }
 
 function go(next) {
@@ -156,7 +176,7 @@ function intro(showCard = options.skipVideo) {
 
 function enterPractice() {
   go(2);
-  playVoice('practice');
+  playExplanation('practice');
 }
 
 function canPlayRecordings() {
@@ -172,10 +192,10 @@ function celebrate(target, message, headline = questLines.right) {
   screen.insertAdjacentHTML('beforeend', `<div class="answer-celebration" aria-hidden="true">
     <div class="celebration-card"><span class="celebration-stars"><span>✦</span><span>★</span><span>✦</span></span>
       <strong>${headline}</strong></div></div>`);
-  if (options.effects) {
-    playAudio('assets/answer-correct.mp3', { after: () => playVoice(message) });
+  if (options.effects && !options.mute) {
+    playAudio('assets/answer-correct.mp3', { after: () => playExplanation(message) });
   } else {
-    playVoice(message);
+    playExplanation(message);
   }
 }
 
@@ -189,7 +209,7 @@ function sound() {
   if (!readyForSound) {
     panel(`<div class="eyebrow">👂 聲音偵探</div><h2>${questLines.practiceTitle}</h2>
       <p class="lead">${questLines.practiceLead}</p>
-      <div class="actions">${btn('我試過了，開始答題 →', 'beginSound')}</div>`);
+      ${explanationControls('practice', '我試過了，開始答題 →', 'beginSound')}`);
     return;
   }
   const question = soundQuestions[soundStep];
@@ -210,7 +230,8 @@ function sound() {
     <div class="grid2">${choice('bamboo')}${choice('metal')}</div>
     ${correct ? `<div class="hint result success" role="status">${sparks()}
       <span>${questLines[`feedback-${question.answer}`]}</span></div>
-      <div class="actions">${last ? btn('🔎 前往臀鈴尋寶 →', 'toHunt') : btn('前往第二題 →', 'nextSound')}</div>`
+      ${last ? explanationControls('feedback-metal', '🔎 前往臀鈴尋寶 →', 'toHunt')
+        : explanationControls('feedback-bamboo', '前往第二題 →', 'nextSound')}`
     : soundAnswer ? `<div class="hint result error" role="status"><span>${recorded ? '再仔細聽聽，選另一種試試看！' : '請關主再搖一次，聽完再選。'}</span></div>` : ''}`);
   if (recorded && !correct) updateRecordingControls();
 }
@@ -271,7 +292,7 @@ function huntRecap() {
       <figure>${photoBoard('parts')}<figcaption>懸掛處與竹管</figcaption></figure>
     </div>
     <p class="hint hunt-recap-text">${questLines['feedback-recap']}</p>
-    <div class="actions">${btn('前往文化解謎 →', 'toCulture')}</div>`);
+    ${explanationControls('feedback-recap', '前往文化解謎 →', 'toCulture')}`);
 }
 
 function hunt() {
@@ -287,7 +308,7 @@ function hunt() {
         ${huntSolved ? '' : readButton()}
         ${tapPoint ? `<div class="hint result ${huntSolved ? 'success' : 'error'}" role="status">
           ${huntSolved ? sparks() : ''}<span>${huntSolved ? questLines[`feedback-${question.region}`] : question.hint}</span></div>` : ''}
-        ${huntSolved ? `<div class="actions">${btn(last ? '回顧四個線索 →' : '找下一個線索 →', 'nextHunt')}</div>` : ''}
+        ${huntSolved ? explanationControls(`feedback-${question.region}`, last ? '回顧四個線索 →' : '找下一個線索 →', 'nextHunt') : ''}
       </div>
       ${photoBoard(question.photo, question)}
     </div>
@@ -323,7 +344,7 @@ function culture() {
       ${correct ? sparks() : ''}<span>${correct
       ? questLines['feedback-culture']
       : '再試一次！想想賽夏族的重要傳統祭典。'}</span></div>` : ''}
-    ${correct ? `<div class="actions">${btn('🎁 解鎖過關獎勵 →', 'toReward')}</div>` : ''}
+    ${correct ? explanationControls('feedback-culture', '🎁 解鎖過關獎勵 →', 'toReward') : ''}
     <div class="note">祭儀歌舞與器物使用須尊重賽夏族文化規範。</div>`);
 }
 
@@ -338,7 +359,91 @@ function reward() {
     <div class="actions">${btn('↻ 下一組重新開始', 'reset', 'secondary')}</div></div>`);
 }
 
+function prepareQuestMusic() {
+  if (options.mute || !window.AudioContext) return;
+  if (!questMusicContext) {
+    questMusicContext = new AudioContext();
+    questMusicGain = questMusicContext.createGain();
+    questMusicGain.connect(questMusicContext.destination);
+    fetch('assets/quest-loop.wav')
+      .then(response => {
+        if (!response.ok) throw new Error('Background music could not be loaded');
+        return response.arrayBuffer();
+      })
+      .then(bytes => questMusicContext.decodeAudioData(bytes))
+      .then(buffer => {
+        questMusicBuffer = buffer;
+        syncQuestMusic();
+      })
+      .catch(() => {});
+  }
+  if (questMusicContext.state !== 'running') {
+    questMusicContext.resume().then(syncQuestMusic).catch(() => {});
+  }
+}
+
+function syncQuestMusic() {
+  if (!questMusicBuffer) return;
+  const time = questMusicContext.currentTime;
+  const active = !options.mute && stage >= 2 && stage <= 4;
+  const liveListening = stage === 2 && readyForSound && !canPlayRecordings()
+    && soundAnswer !== soundQuestions[soundStep].answer;
+  if (!active || liveListening || recordingPlay) {
+    if (questMusicSource) {
+      questMusicOffset = (questMusicOffset + time - questMusicStart) % questMusicBuffer.duration;
+      questMusicSource.stop();
+      questMusicSource.disconnect();
+      questMusicSource = null;
+    }
+    if (!active) questMusicOffset = 0;
+    return;
+  }
+  const quiet = readingSoundQuestion || !voice.paused;
+  const level = quiet ? .25 : .9;
+  questMusicGain.gain.cancelScheduledValues(time);
+  if (!questMusicSource) questMusicGain.gain.setValueAtTime(0, time);
+  questMusicGain.gain.setTargetAtTime(level, time, .06);
+  if (questMusicSource) return;
+  questMusicSource = questMusicContext.createBufferSource();
+  questMusicSource.buffer = questMusicBuffer;
+  questMusicSource.loop = true;
+  questMusicSource.connect(questMusicGain);
+  questMusicStart = time;
+  questMusicSource.start(0, questMusicOffset);
+}
+
+function playExplanation(key) {
+  const next = screen.querySelector(`[data-explanation-next="${key}"]`);
+  if (!next?.disabled) return;
+  const reader = screen.querySelector('[data-explanation-reader]');
+  const status = reader.querySelector('[data-explanation-status]');
+  const retry = reader.querySelector('[data-action="retryExplanation"]');
+  retry.hidden = true;
+  function complete() {
+    if (!next.isConnected) return;
+    heardExplanation = key;
+    next.disabled = false;
+    reader.hidden = true;
+  }
+  if (options.mute) {
+    const text = key === 'practice' ? questLines.practiceTitle + questLines.practiceLead : questLines[key];
+    status.textContent = '請先讀完畫面上的解說。';
+    explanationTimer = setTimeout(complete, Math.max(4, Math.ceil(text.length / 3.7)) * 1000);
+    return;
+  }
+  status.textContent = '解說播放中，聽完就能繼續。';
+  playVoice(key, { after: failed => {
+    if (!failed) {
+      complete();
+    } else if (next.isConnected) {
+      status.textContent = '請點「播放解說」，聽完才能繼續。';
+      retry.hidden = false;
+    }
+  } });
+}
+
 function stopMedia() {
+  clearTimeout(explanationTimer);
   recordingPlay = null;
   readingSoundQuestion = false;
   stopAudio(recording);
@@ -363,15 +468,19 @@ function playAudio(source, { player = voice, after, loop = false } = {}) {
   stopAudio(player);
   player.loop = loop;
   player.src = source;
-  const finish = () => {
-    if (player.onended !== finish) return;
+  const complete = () => finish(false);
+  const fail = () => finish(true);
+  const finish = failed => {
+    if (player.onended !== complete) return;
     player.onended = null;
     player.onerror = null;
-    after?.();
+    after?.(failed);
+    syncQuestMusic();
   };
-  player.onended = finish;
-  player.onerror = finish;
-  player.play().catch(finish);
+  player.onended = complete;
+  player.onerror = fail;
+  player.play().catch(fail);
+  syncQuestMusic();
 }
 
 function playRewardMusic() {
@@ -401,6 +510,7 @@ function readQuestion() {
 }
 
 function reset() {
+  heardExplanation = '';
   readyForSound = false;
   soundStep = 0;
   soundAnswer = '';
@@ -439,6 +549,7 @@ const actions = {
     readQuestion();
   },
   readQuestion,
+  retryExplanation: button => playExplanation(button.dataset.explanation),
   playCurrent: () => {
     if (recording.paused) {
       playRecording();
@@ -446,6 +557,7 @@ const actions = {
       recordingPlay = null;
       recording.pause();
       updateRecordingControls();
+      syncQuestMusic();
     }
   },
   answerSound: button => answerSound(button.dataset.material),
@@ -468,7 +580,7 @@ const actions = {
     tapPoint = null;
     go(3);
     if (huntQuestions[huntStep]) readQuestion();
-    else playVoice('feedback-recap');
+    else playExplanation('feedback-recap');
   },
   toCulture: () => {
     go(4);
@@ -497,7 +609,10 @@ const actions = {
 screen.addEventListener('click', event => {
   const button = event.target.closest('button[data-action]');
   if (button) {
-    if (!button.disabled) actions[button.dataset.action]?.(button, event);
+    if (!button.disabled) {
+      prepareQuestMusic();
+      actions[button.dataset.action]?.(button, event);
+    }
   } else if (event.target.closest('[data-hunt-photo]')) {
     chooseRegion('', event);
   }
@@ -525,6 +640,7 @@ function playRecording() {
   recording.loop = true;
   const attempt = recording.play();
   recordingPlay = attempt;
+  syncQuestMusic();
   updateRecordingControls();
   attempt.then(() => {
     if (recordingPlay !== attempt) return;
@@ -532,6 +648,8 @@ function playRecording() {
     updateRecordingControls();
   }).catch(error => {
     if (recordingPlay !== attempt) return;
+    recordingPlay = null;
+    syncQuestMusic();
     if (error.name === 'NotAllowedError' || error.name === 'AbortError') {
       updateRecordingControls('請點「播放聲音」開始。');
     } else {
@@ -579,7 +697,7 @@ for (const key of ['A', 'B']) {
     recordingStarted = false;
     recordingFailed = false;
     audioStatus();
-    if (stage === 2) render();
+    if (stage === 2 && readyForSound && soundAnswer !== soundQuestions[soundStep].answer) render();
   });
 }
 
@@ -592,7 +710,7 @@ $('clearAudio').onclick = () => {
   recordingStarted = false;
   recordingFailed = false;
   audioStatus();
-  if (stage === 2) render();
+  if (stage === 2 && readyForSound && soundAnswer !== soundQuestions[soundStep].answer) render();
 };
 
 $('saveSettings').addEventListener('click', () => {
@@ -600,6 +718,7 @@ $('saveSettings').addEventListener('click', () => {
     mute: $('muteAudio').checked, effects: $('soundEffects').checked };
   recordingStarted = false;
   recordingFailed = false;
+  prepareQuestMusic();
   try { localStorage.setItem('saisiyat-options', JSON.stringify(options)); } catch {}
   if (stage === 5) {
     if (options.mute || !options.effects) stopMedia();
@@ -607,7 +726,9 @@ $('saveSettings').addEventListener('click', () => {
     return;
   }
   render();
-  if (stage === 2) playRecording();
+  const pending = screen.querySelector('[data-explanation-next]:disabled');
+  if (pending) playExplanation(pending.dataset.explanationNext);
+  else if (stage === 2) playRecording();
 });
 
 if ('serviceWorker' in navigator && window.isSecureContext && location.protocol.startsWith('http')) {
