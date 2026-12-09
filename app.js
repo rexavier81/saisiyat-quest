@@ -13,8 +13,8 @@ const defaultRecordings = { A: 'assets/bell-bamboo.mp3', B: 'assets/bell-metal.m
 const huntQuestions = [
   { title: '找鏡子', photo: 'full', prompt: '你能發現鏡子在哪裡嗎？', region: 'mirror',
     hint: '看看紅白花紋中間，找找一個有反光的圓形。', success: '找到了！紅白織紋中間有一面圓鏡。' },
-  { title: '找彩珠', photo: 'detail', prompt: '哪裡有好幾排彩色珠子？', region: 'beads',
-    hint: '沿著布面邊緣看，找找一顆顆串在一起的彩珠。', success: '找到了！彩珠沿著布面邊緣排列，讓臀鈴更亮眼。' },
+  { title: '找雷女紋', photo: 'thunder', prompt: '你能找到像閃電一樣轉彎的雷女紋嗎？', region: 'thunder',
+    hint: '看看竹管上方的紅布，找一格格轉彎的白色線條。', success: '找到了！賽夏族把像閃電的圖案織在布上，紀念故事中的雷女。' },
   { title: '找懸掛處', photo: 'parts', prompt: '掛著竹管的珠串，是從哪裡垂下來的？', region: 'hangers',
     hint: '沿著珠串往上看，找紅白布帶的下緣。', success: '找到了！珠串從紅白布帶的下緣垂下來。' },
   { title: '找發聲位置', photo: 'parts', prompt: '想想剛才搖臀鈴的聲音。晃動時，哪裡會碰在一起發出聲音？', region: 'tubes',
@@ -23,15 +23,11 @@ const huntQuestions = [
 const photos = {
   full: ['bell-bamboo.jpg', 800, 1092],
   parts: ['bell-bamboo-parts.jpg', 900, 690],
-  detail: ['bell-decoration.jpg', 780, 720],
+  thunder: ['bell-thunder-pattern.jpg', 1000, 1000],
 };
 const photoRegions = {
   full: [{ key: 'mirror', label: '紅白織紋中間的圓鏡', bounds: [41, 19, 20, 14], shape: 'round' }],
-  detail: [
-    { key: 'beads', label: '布面左邊的彩珠', bounds: [24, 21, 11, 38], angle: 29, shape: 'round' },
-    { key: 'beads', label: '布面右邊的彩珠', bounds: [63, 18, 11, 43], angle: -23, shape: 'round' },
-    { key: 'beads', label: '布面下緣的彩珠', bounds: [12, 53, 69, 15], shape: 'strand' },
-  ],
+  thunder: [{ key: 'thunder', label: '紅布上重複排列的白色轉角圖案', bounds: [7, 0, 55.4, 67.4], shape: 'thunder-pattern' }],
   parts: [
     { key: 'hangers', label: '紅白布帶下緣與垂下的珠串', bounds: [19, 12, 67, 16],
       answerBounds: [8, 3, 85, 65], shape: 'strand' },
@@ -208,13 +204,13 @@ function photo(key, alt = '') {
 }
 
 function photoBoard(photoKey, question) {
-  const targets = photoRegions[photoKey].map(({ key, label, bounds, answerBounds, shape, angle = 0 }) => {
+  const targets = photoRegions[photoKey].map(({ key, label, bounds, answerBounds, shape }) => {
     const isAnswer = question?.region === key;
     const expanded = isAnswer && answerBounds;
     const [x, y, width, height] = expanded || bounds;
     const highlight = !question || (huntSolved && isAnswer);
     const attributes = `class="photo-target${shape ? ' ' + shape : ''}${expanded ? ' expanded' : ''}${highlight ? ' correct-region' : ''}"
-      data-region="${key}" style="left:${x}%;top:${y}%;width:${width}%;height:${height}%;transform:rotate(${angle}deg)"`;
+      data-region="${key}" style="left:${x}%;top:${y}%;width:${width}%;height:${height}%"`;
     return question
       ? `<button type="button" ${attributes} data-action="chooseRegion" aria-label="${label}" ${huntSolved ? 'disabled' : ''}></button>`
       : `<span ${attributes} aria-hidden="true"></span>`;
@@ -243,10 +239,13 @@ function huntRecap() {
     <div class="question-heading"><h2>四個線索都找到了！</h2><span class="clue-count">找到 4／4 個線索</span></div>
     <div class="hunt-recap-photos">
       <figure>${photoBoard('full')}<figcaption>圓鏡</figcaption></figure>
-      <figure>${photoBoard('detail')}<figcaption>彩珠</figcaption></figure>
+      <figure>${photoBoard('thunder')}<figcaption>雷女紋</figcaption></figure>
       <figure>${photoBoard('parts')}<figcaption>懸掛處與竹管</figcaption></figure>
     </div>
-    <p class="hint hunt-recap-text">鏡子和彩珠裝飾臀鈴，珠串吊起竹管。竹管一晃就會碰出聲音，讓族人跟著同一個節奏舞動。</p>
+    <p class="hint hunt-recap-text">有些臀鈴用圓鏡來裝飾，有些還織上雷女紋。珠串吊起竹管，竹管一晃就會碰出聲音，讓族人跟著同一個節奏舞動。</p>
+    <p class="fine muted">雷女紋照片由 Benson KC Fang 拍攝，已縮小尺寸。
+      <a href="https://commons.wikimedia.org/wiki/File:Saisiyat_pattern_of_the_Goddess_of_Thunder.jpg">原圖</a>
+      · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>
     <div class="actions">${btn('前往文化解謎 →', 'toCulture')}</div>`);
 }
 
@@ -265,7 +264,12 @@ function hunt() {
         ${huntSolved ? `<div class="actions">${btn(last ? '回顧四個線索 →' : '找下一個線索 →', 'nextHunt')}</div>` : ''}
       </div>
       ${photoBoard(question.photo, question)}
-    </div>`);
+    </div>
+    ${huntSolved && question.region === 'thunder' ? `<details class="thunder-guide">
+      <summary>看臀鈴圖解</summary>
+      <img src="assets/bell-thunder-guide.png" width="637" height="450"
+        alt="臀鈴構造圖。箭頭指出圓鏡上方的黑白雷女紋，以及圓鏡下方織帶上重複的雷女紋。">
+    </details>` : ''}`);
 }
 
 function culture() {
@@ -274,8 +278,8 @@ function culture() {
     <p class="lead">在哪個活動中，族人會讓臀鈴隨著舞步發聲，跟著聲音的節奏舞動？</p>
     <div class="grid2 culture-choices">
       <button type="button" data-action="chooseFestival" class="scene-card${correct ? ' good' : ''}" ${correct ? 'disabled' : ''}>
-        <img class="scene-photo festival-photo" src="assets/pastay-ceremony.jpg" width="804" height="546" alt="身穿傳統服飾、背著臀鈴的賽夏族人">
-        <span class="scene-label"><strong>賽夏族巴斯達隘（矮靈祭）</strong><small>苗栗祭典現場，2002 年</small></span>
+        <img class="scene-photo" src="assets/pastay-bells.jpg" width="2048" height="1365" alt="身穿紅色傳統服飾的賽夏族人，背著有竹管或金屬管的臀鈴">
+        <span class="scene-label"><strong>賽夏族巴斯達隘（矮靈祭）</strong></span>
       </button>
       <button type="button" data-action="chooseSports" class="scene-card${cultureChoice === 'sports' ? ' bad' : ''}" ${correct ? 'disabled' : ''}>
         <img class="scene-photo sports-photo" src="assets/school-sports-relay.jpg" width="960" height="641" alt="學生在跑道上等候接棒">
@@ -288,9 +292,8 @@ function culture() {
     ${correct ? `<div class="actions">${btn('🎁 解鎖過關獎勵 →', 'toReward')}</div>` : ''}
     <div class="note">祭儀歌舞與器物使用須尊重賽夏族文化規範。</div>
     <details class="photo-credits">
-      <summary>照片來源與授權</summary>
+      <summary>運動會照片來源與授權</summary>
       <ul>
-        <li><a href="https://media.taiwan.net.tw/zh-tw/portal/media/collection/37095_ph_20030110">賽夏族矮靈祭活動</a>，冠群攝影公司拍攝、交通部觀光署製作，2002 年。依<a href="https://data.gov.tw/license">政府資料開放授權條款第 1 版</a>釋出，轉為適合網頁使用的 JPEG。</li>
         <li><a href="https://commons.wikimedia.org/wiki/File:2014-11-15_Relay_race_on_the_Sports_day_of_Haikou_Elementary_School_(Zhunan).jpg">海口國小運動會接力賽</a>，曾成訓攝，2014 年。<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>，已縮小尺寸。</li>
       </ul>
     </details>`);

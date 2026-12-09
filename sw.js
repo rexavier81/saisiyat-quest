@@ -1,5 +1,5 @@
 const CACHE_PREFIX = `saisiyat-quest:${self.registration.scope}:`;
-const RELEASE = '11';
+const RELEASE = '12';
 const CACHE = CACHE_PREFIX + 'v' + RELEASE;
 const HOME = new URL(self.registration.scope);
 const INDEX = new URL('index.html', HOME);
@@ -17,12 +17,13 @@ const FILES = [
   `style.css?v=${RELEASE}`,
   `app.js?v=${RELEASE}`,
   'manifest.webmanifest',
-  'assets/pastay-ceremony.jpg',
+  'assets/pastay-bells.jpg',
   'assets/school-sports-relay.jpg',
   'assets/bell-bamboo.jpg',
   'assets/bell-bamboo-parts.jpg',
   'assets/bell-metal.jpg',
-  'assets/bell-decoration.jpg',
+  'assets/bell-thunder-pattern.jpg',
+  'assets/bell-thunder-guide.png',
 ].map(file => new URL(file, self.registration.scope).href);
 FILES.push(...MEDIA_TYPES.keys());
 const SITE_URLS = new Set(FILES);
