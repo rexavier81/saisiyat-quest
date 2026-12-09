@@ -44,15 +44,15 @@ const photoRegions = {
 const voice = new Audio();
 const recording = new Audio();
 const rewardMusic = new Audio();
+const questMusic = new Audio();
+const questMusicTrack = `assets/quest-loop.wav?v=${release}`;
+const questMusicButton = $('playQuestMusic');
 const audioData = { A: null, B: null };
 let recordingPlay = null;
 let readingSoundQuestion = false;
-let questMusicContext;
-let questMusicGain;
-let questMusicBuffer;
-let questMusicSource;
-let questMusicOffset = 0;
-let questMusicStart = 0;
+let questMusicPrimed = false;
+let questMusicAttempt;
+let questMusicBlocked = false;
 let heardExplanation = '';
 let explanationTimer;
 
@@ -366,58 +366,67 @@ function reward() {
     <div class="actions">${btn('↻ 下一組重新開始', 'reset', 'secondary')}</div></div>`);
 }
 
-function prepareQuestMusic() {
-  if (options.mute || !window.AudioContext) return;
-  if (!questMusicContext) {
-    questMusicContext = new AudioContext();
-    questMusicGain = questMusicContext.createGain();
-    questMusicGain.connect(questMusicContext.destination);
-    fetch('assets/quest-loop.wav')
-      .then(response => {
-        if (!response.ok) throw new Error('Background music could not be loaded');
-        return response.arrayBuffer();
-      })
-      .then(bytes => questMusicContext.decodeAudioData(bytes))
-      .then(buffer => {
-        questMusicBuffer = buffer;
-        syncQuestMusic();
-      })
-      .catch(() => {});
-  }
-  if (questMusicContext.state !== 'running') {
-    questMusicContext.resume().then(syncQuestMusic).catch(() => {});
-  }
+function primeQuestMusic() {
+  if (options.mute || questMusicPrimed) return;
+  questMusicPrimed = true;
+  // Use the initial tap to authorize this player before the film ends automatically.
+  questMusic.src = 'assets/quest-audio-ready.wav';
+  questMusic.play().catch(() => {});
 }
 
-function syncQuestMusic() {
-  if (!questMusicBuffer) return;
-  const time = questMusicContext.currentTime;
+function syncQuestMusic(retry = false) {
   const active = !options.mute && stage >= HUNT_STAGE && stage <= 4;
   const liveListening = stage === SOUND_STAGE && readyForSound && !canPlayRecordings()
     && soundAnswer !== soundQuestions[soundStep].answer;
+  const hasTrack = questMusic.getAttribute('src') === questMusicTrack;
   if (!active || liveListening || recordingPlay) {
-    if (questMusicSource) {
-      questMusicOffset = (questMusicOffset + time - questMusicStart) % questMusicBuffer.duration;
-      questMusicSource.stop();
-      questMusicSource.disconnect();
-      questMusicSource = null;
+    questMusicAttempt = null;
+    questMusicButton.hidden = true;
+    if (hasTrack) {
+      questMusic.pause();
+      if (!active && questMusic.currentTime) questMusic.currentTime = 0;
     }
-    if (!active) questMusicOffset = 0;
+    if (!active) questMusicBlocked = false;
     return;
   }
-  const quiet = readingSoundQuestion || !voice.paused;
-  const level = quiet ? .25 : .9;
-  questMusicGain.gain.cancelScheduledValues(time);
-  if (!questMusicSource) questMusicGain.gain.setValueAtTime(0, time);
-  questMusicGain.gain.setTargetAtTime(level, time, .06);
-  if (questMusicSource) return;
-  questMusicSource = questMusicContext.createBufferSource();
-  questMusicSource.buffer = questMusicBuffer;
-  questMusicSource.loop = true;
-  questMusicSource.connect(questMusicGain);
-  questMusicStart = time;
-  questMusicSource.start(0, questMusicOffset);
+  questMusic.volume = readingSoundQuestion || !voice.paused ? .38 : 1;
+  if (questMusicAttempt) return;
+  if (questMusicBlocked && !retry) {
+    questMusicButton.hidden = false;
+    return;
+  }
+  if (!hasTrack) {
+    questMusic.src = questMusicTrack;
+    questMusic.loop = true;
+  } else if (questMusic.error) {
+    questMusic.load();
+  } else if (!questMusic.paused) {
+    return;
+  }
+  const attempt = questMusic.play();
+  questMusicAttempt = attempt;
+  attempt.then(() => {
+    if (questMusicAttempt !== attempt) return;
+    questMusicAttempt = null;
+    questMusicBlocked = false;
+    questMusicButton.hidden = true;
+  }).catch(() => {
+    if (questMusicAttempt !== attempt) return;
+    questMusicAttempt = null;
+    questMusicBlocked = true;
+    questMusicButton.hidden = false;
+  });
 }
+
+questMusicButton.addEventListener('click', () => syncQuestMusic(true));
+questMusic.addEventListener('error', () => {
+  if (questMusic.getAttribute('src') !== questMusicTrack) return;
+  questMusicBlocked = true;
+  syncQuestMusic();
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) syncQuestMusic(true);
+});
 
 function playExplanation(key) {
   const next = screen.querySelector(`[data-explanation-next="${key}"]`);
@@ -537,6 +546,7 @@ const actions = {
       go(1);
       return;
     }
+    primeQuestMusic();
     const startButton = screen.querySelector('[data-action="start"]');
     startButton.disabled = true;
     startButton.textContent = '開場朗讀中…';
@@ -614,8 +624,8 @@ screen.addEventListener('click', event => {
   const button = event.target.closest('button[data-action]');
   if (button) {
     if (!button.disabled) {
-      prepareQuestMusic();
       actions[button.dataset.action]?.(button, event);
+      if (questMusicBlocked) syncQuestMusic(true);
     }
   } else if (event.target.closest('[data-hunt-photo]')) {
     chooseRegion('', event);
@@ -722,7 +732,6 @@ $('saveSettings').addEventListener('click', () => {
     mute: $('muteAudio').checked, effects: $('soundEffects').checked };
   recordingStarted = false;
   recordingFailed = false;
-  prepareQuestMusic();
   try { localStorage.setItem('saisiyat-options', JSON.stringify(options)); } catch {}
   if (stage === 5) {
     if (options.mute || !options.effects) stopMedia();
