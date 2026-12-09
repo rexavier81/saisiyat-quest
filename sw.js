@@ -1,21 +1,23 @@
 const CACHE_PREFIX = `saisiyat-quest:${self.registration.scope}:`;
-const RELEASE = '19';
+const RELEASE = '20';
 const CACHE = CACHE_PREFIX + 'v' + RELEASE;
 const HOME = new URL(self.registration.scope);
 const INDEX = new URL('index.html', HOME);
 const MEDIA_TYPES = new Map([
   [new URL(`assets/intro.mp4?v=${RELEASE}`, self.registration.scope).href, 'video/mp4'],
-  [new URL('assets/answer-correct.mp3', self.registration.scope).href, 'audio/mpeg'],
-  [new URL('assets/sound-clear.mp3', self.registration.scope).href, 'audio/mpeg'],
-  [new URL('assets/gift-fanfare.mp3', self.registration.scope).href, 'audio/mpeg'],
   [new URL('assets/bell-bamboo.mp3', self.registration.scope).href, 'audio/mpeg'],
   [new URL(`assets/bell-metal.mp3?v=${RELEASE}`, self.registration.scope).href, 'audio/mpeg'],
 ]);
+for (const name of ['material', 'demo', 'mirror', 'thunder', 'hangers', 'tubes', 'culture',
+  'right', 'sound-clear', 'hunt-clear', 'culture-clear', 'reward']) {
+  MEDIA_TYPES.set(new URL(`assets/voice-${name}.mp3`, HOME).href, 'audio/mpeg');
+}
 const FILES = [
   './',
   'index.html',
   `style.css?v=${RELEASE}`,
   `app.js?v=${RELEASE}`,
+  `quest-lines.js?v=${RELEASE}`,
   'manifest.webmanifest',
   'assets/pastay-bells.jpg',
   'assets/school-relay-race.jpg',
@@ -23,6 +25,8 @@ const FILES = [
   'assets/bell-bamboo-parts.jpg',
   'assets/bell-metal.jpg',
   'assets/bell-thunder-guide.png',
+  'assets/bell-weaving.jpg',
+  'assets/fonts/BpmfIansui-Regular.ttf',
 ].map(file => new URL(file, self.registration.scope).href);
 FILES.push(...MEDIA_TYPES.keys());
 const SITE_URLS = new Set(FILES);

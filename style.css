@@ -141,3 +141,51 @@
  .answer-celebration{animation:celebration-still 1.16s steps(1,end) both}
  .confetti,.tap-ripple{display:none}
 }
+
+/* The palette and the progress track are drawn from the photographed weaving. */
+@font-face{
+ font-family:"Quest Iansui";
+ src:url("assets/fonts/BpmfIansui-Regular.ttf") format("truetype");
+ font-style:normal;
+ font-weight:400;
+ font-display:swap;
+}
+:root{--ink:#392829;--ink2:#653739;--paper:#fff9ef;--gold:#ebbd72}
+html{background:#f2e8d9;font-family:"Quest Iansui","Noto Sans TC","Microsoft JhengHei",sans-serif;font-feature-settings:"ss10" 1;letter-spacing:-.14em}
+button,select,input{font-feature-settings:"ss10" 1}
+body{color:var(--ink);background:radial-gradient(ellipse at 10% 0,#f0d8cd 0,transparent 43%),#f2e8d9}
+.mast{color:#492a2a}
+.brand{min-width:0}
+.brand-mark{background:#8d3036;color:#ffe5a7;flex:none}
+.brand-mark::before{content:"";width:15px;height:15px;border:2px solid #f1cd86;border-radius:50%;box-shadow:0 6px 0 -4px #ffe5a7}
+.mini{background:#fffaf1;border-color:#cdb4a6;color:#54292c}
+.progress{height:11px;background:#d9c4b5}
+.progress span{background:#8b3438 url("assets/bell-weaving.jpg") center / auto 100% repeat-x}
+.quest-badges li{background:#eee1d4;color:#5a3b3b}
+.hero{background:linear-gradient(115deg,#302426 10%,#5d282d 96%);color:#fff7e7}
+.hero::before{display:none}
+.hero-layout{display:grid;grid-template-columns:minmax(0,1.36fr) minmax(0,.85fr);align-items:center;gap:clamp(15px,4vw,52px)}
+.hero h1{font-size:clamp(26px,4.25vw,51px);line-height:1.27;margin:0 0 18px}
+.hero h1>span{display:block}
+.hero-chime{color:#f5d28b}
+.hero h1>span:last-child{font-size:clamp(23px,3.45vw,46px)}
+.hero .lead{max-width:31em;color:#fff3db}
+.hero-bell{margin:0 auto;width:min(100%,42vh,330px);padding:8px;background:#f3e6d5;border-radius:20px;transform:rotate(1deg);box-shadow:0 12px 32px #18070977}
+.hero-bell img{height:auto;background:#f3e6d5}
+.reward-panel h1{margin-top:12px}
+.bell-medal{display:block;position:relative;width:65px;height:65px;margin:0 auto 9px;border:3px solid #ae7b39;border-radius:50%;background:#943c3e;box-shadow:inset 0 0 0 4px #f7d995}
+.bell-medal::before{content:"";position:absolute;top:8px;left:50%;width:17px;height:17px;transform:translateX(-50%);border:2px solid #fff1cd;border-radius:50%;background:linear-gradient(135deg,#f8f7ee,#99aaa7)}
+.bell-medal::after{content:"";position:absolute;top:28px;left:50%;width:6px;height:18px;transform:translateX(-50%);border-radius:3px;background:#efc878;box-shadow:-10px -3px #efc878,10px -3px #efc878}
+.question-reader{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.question-reader .secondary{min-height:44px;padding:7px 13px;font-size:clamp(14px,1.7vw,17px)}
+.hunt-copy .question-reader{margin:10px 0}
+.result>span:last-child{min-width:0}
+.scene-label strong{font-size:clamp(14px,1.75vw,19px)}
+.festival-alias{white-space:nowrap}
+
+@media(max-width:650px){
+ .hero-layout{grid-template-columns:1fr}
+ .hero-bell{width:min(67%,240px);transform:none}
+ .hero h1{margin-bottom:10px}
+ .quest-badges{flex-wrap:wrap}
+}
