@@ -2,6 +2,8 @@ const questLines = {
   "homeChime": "鈴鈴噹！",
   "homeTitle": "賽夏族文化探險家",
   "homeSubtitle": "跟著臀鈴出發，聽聲音、找紋樣，認識賽夏族的故事與祭典。",
+  "homeGreeting": "’ita’ saboeh kayzaeh!",
+  "homeGreetingTranslation": "（大家好！）",
   "practiceTitle": "先試搖臀鈴",
   "practiceLead": "跟著關主輪流輕搖臀鈴，每人試一次。聽聽看，哪裡發出了聲音？",
   "material": "仔細聽，現在聽到的聲音是竹管還是金屬管？",

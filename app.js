@@ -131,6 +131,8 @@ function home() {
     <div>
       <h1><span class="hero-chime">${questLines.homeChime}</span><span>${questLines.homeTitle}</span></h1>
       <p class="lead">${questLines.homeSubtitle}</p>
+      <p class="hero-greeting"><span lang="xsy">${questLines.homeGreeting}</span>
+        <span>${questLines.homeGreetingTranslation}</span></p>
       <div class="actions">${btn('▶ 開始探險', 'start')}</div>
     </div>
     <figure class="hero-bell">${photo('full', '有小圓鏡、紅白織帶、珠串和竹管的臀鈴')}</figure>
