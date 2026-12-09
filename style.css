@@ -18,9 +18,7 @@
 .sound-play{margin-bottom:12px}
 .answer-tile{min-height:104px;gap:8px;padding:12px}
 .answer-tile:disabled,.scene-card:disabled{opacity:1;cursor:default}
-.tube-sample{display:block;width:65px;height:16px;border-radius:4px;transform:rotate(-12deg)}
-.tube-sample.bamboo{background:linear-gradient(90deg,#ad7434 46%,#624219 48% 51%,#bb8645 53%);box-shadow:inset 0 3px #e9c17f,inset 0 -3px #765023}
-.tube-sample.metal{background:linear-gradient(#93a9b5,#e4eceb 35%,#93a9b5 62%,#526675)}
+.tube-sample{display:block;width:min(100%,320px);height:clamp(78px,16vh,125px);border-radius:10px;object-fit:cover;object-position:center bottom}
 .result{display:flex;align-items:center;gap:8px;margin-top:12px}
 .result.success{background:#e4f4df;color:#17543c}
 .sparks{display:inline-flex;align-items:center;gap:4px;color:#8c550c;flex:none}
@@ -39,7 +37,11 @@
 .hunt-prompt span{display:block;margin-top:9px;color:#566b60;font-size:clamp(14px,1.7vw,18px);font-weight:500}
 .photo-board{position:relative;isolation:isolate;margin-inline:auto;touch-action:manipulation}
 .photo-board-full{width:min(100%,350px,44vh)}
-.photo-board-thunder{width:min(100%,420px,66vh)}
+.photo-board-thunder{width:min(100%,320px,45vh)}
+.thunder-crop{position:relative;aspect-ratio:288/450;overflow:hidden;border-radius:12px;background:#f8f1e5}
+/* Show only the instrument in the 637px-wide diagram, from x=176 to x=464. */
+.thunder-crop .bell-photo{position:absolute;top:0;left:-61.111%;width:221.181%;border-radius:0;background:transparent}
+.thunder-crop::after{content:"";position:absolute;top:0;left:0;width:7%;height:40%;background:inherit;pointer-events:none}
 .photo-board-parts{width:min(100%,525px,73vh)}
 .photo-target{position:absolute;z-index:1;background:transparent;border:3px solid transparent;border-radius:22px}
 .photo-target.round{border-radius:50%}
@@ -47,18 +49,17 @@
 .photo-target.expanded{z-index:2;border-radius:22% 25% 16% 18% / 21% 54% 28% 33%}
 .photo-target:disabled{opacity:1;cursor:default}
 .photo-target.correct-region{border-color:#0f6b4b;box-shadow:inset 0 0 0 3px #f0ffdc,0 0 18px #083b29a0;background:#c3ffab39;animation:region-glow .65s ease-out both}
-.photo-target.thunder-pattern{border:0;border-radius:0;clip-path:polygon(29% 0,54% 0,64% 18%,77% 31%,93% 49%,100% 60%,93% 69%,84% 83%,70% 90%,48% 94%,17% 100%,9% 99%,1% 86%,4% 75%,11% 59%,16% 45%,22% 28%,26% 13%)}
-.photo-target.thunder-pattern:is(:focus-visible,.correct-region){background:#c3ffab66;box-shadow:none;animation:none}
 .hunt-recap-photos{display:grid;grid-template-columns:.75fr 1fr 1.14fr;gap:clamp(9px,2vw,22px);margin-top:18px}
 .hunt-recap-photos figure{min-width:0;margin:0;display:grid;grid-template-rows:1fr auto;align-items:center;gap:8px;background:#f2f0e3;border-radius:15px;padding:9px;text-align:center}
 .hunt-recap-photos .photo-board-full{width:min(100%,183px,31vh)}
-.hunt-recap-photos .photo-board-thunder{width:min(100%,250px,42vh)}
+.hunt-recap-photos .photo-board-thunder{width:min(100%,170px,26vh)}
 .hunt-recap-photos .photo-board-parts{width:min(100%,290px,48vh)}
 .hunt-recap-photos .photo-target{border-width:2px}
 .hunt-recap-photos figcaption{font-size:clamp(13px,2vw,17px);font-weight:800;color:#234a40}
 .hunt-recap-text{margin-bottom:0}
 .thunder-guide{margin-top:16px}
 .thunder-guide summary{padding:12px 0;font-weight:800;cursor:pointer}
+.thunder-guide ul{margin:0 0 12px;padding-inline-start:1.5em;line-height:1.6}
 .thunder-guide img{display:block;width:min(100%,637px);height:auto;margin-inline:auto}
 .sound-play{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .tap-ripple{position:absolute;z-index:2;pointer-events:none;top:var(--tap-y);left:var(--tap-x);width:48px;height:48px;border:3px solid #136651;background:#fff9;border-radius:50%;animation:tap-ripple .65s ease-out both}

@@ -1,10 +1,10 @@
 const CACHE_PREFIX = `saisiyat-quest:${self.registration.scope}:`;
-const RELEASE = '13';
+const RELEASE = '14';
 const CACHE = CACHE_PREFIX + 'v' + RELEASE;
 const HOME = new URL(self.registration.scope);
 const INDEX = new URL('index.html', HOME);
 const MEDIA_TYPES = new Map([
-  [new URL('assets/intro.mp4', self.registration.scope).href, 'video/mp4'],
+  [new URL(`assets/intro.mp4?v=${RELEASE}`, self.registration.scope).href, 'video/mp4'],
   [new URL('assets/answer-correct.mp3', self.registration.scope).href, 'audio/mpeg'],
   [new URL('assets/sound-clear.mp3', self.registration.scope).href, 'audio/mpeg'],
   [new URL('assets/gift-fanfare.mp3', self.registration.scope).href, 'audio/mpeg'],
@@ -22,7 +22,6 @@ const FILES = [
   'assets/bell-bamboo.jpg',
   'assets/bell-bamboo-parts.jpg',
   'assets/bell-metal.jpg',
-  'assets/bell-thunder-pattern.jpg',
   'assets/bell-thunder-guide.png',
 ].map(file => new URL(file, self.registration.scope).href);
 FILES.push(...MEDIA_TYPES.keys());

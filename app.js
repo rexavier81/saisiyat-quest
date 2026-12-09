@@ -4,7 +4,9 @@ const $ = id => document.getElementById(id);
 const screen = $('screen');
 const progress = $('progress');
 const badges = document.querySelector('.quest-badges');
+const release = new URL(document.currentScript.src).searchParams.get('v');
 const materials = { bamboo: '竹管', metal: '金屬管' };
+const materialPhotos = { bamboo: 'bell-bamboo-parts.jpg', metal: 'bell-metal.jpg' };
 const soundQuestions = [
   { title: '第一題', key: 'A', answer: 'bamboo' },
   { title: '第二題', key: 'B', answer: 'metal' },
@@ -14,7 +16,7 @@ const huntQuestions = [
   { title: '找鏡子', photo: 'full', prompt: '你能發現鏡子在哪裡嗎？', region: 'mirror',
     hint: '看看紅白花紋中間，找找一個有反光的圓形。', success: '找到了！紅白織紋中間有一面圓鏡。' },
   { title: '找雷女紋', photo: 'thunder', prompt: '你能找到像閃電一樣轉彎的雷女紋嗎？', region: 'thunder',
-    hint: '看看竹管上方的紅布，找一格格轉彎的白色線條。', success: '找到了！賽夏族把像閃電的圖案織在布上，紀念故事中的雷女。' },
+    hint: '看看圓鏡上方的黑白織帶，或圓鏡下方一格格重複的黑色圖案。', success: '找到了！賽夏族把像閃電的圖案織在布上，紀念故事中的雷女。' },
   { title: '找懸掛處', photo: 'parts', prompt: '掛著竹管的珠串，是從哪裡垂下來的？', region: 'hangers',
     hint: '沿著珠串往上看，找紅白布帶的下緣。', success: '找到了！珠串從紅白布帶的下緣垂下來。' },
   { title: '找發聲位置', photo: 'parts', prompt: '想想剛才搖臀鈴的聲音。晃動時，哪裡會碰在一起發出聲音？', region: 'tubes',
@@ -23,11 +25,14 @@ const huntQuestions = [
 const photos = {
   full: ['bell-bamboo.jpg', 800, 1092],
   parts: ['bell-bamboo-parts.jpg', 900, 690],
-  thunder: ['bell-thunder-pattern.jpg', 1000, 1000],
+  thunder: ['bell-thunder-guide.png', 637, 450],
 };
 const photoRegions = {
   full: [{ key: 'mirror', label: '紅白織紋中間的圓鏡', bounds: [41, 19, 20, 14], shape: 'round' }],
-  thunder: [{ key: 'thunder', label: '紅布上重複排列的白色轉角圖案', bounds: [7, 0, 55.4, 67.4], shape: 'thunder-pattern' }],
+  thunder: [
+    { key: 'thunder', label: '圓鏡上方的黑白織帶', bounds: [31, 29, 35, 7.5], shape: 'strand' },
+    { key: 'thunder', label: '圓鏡下方重複排列的黑色織紋', bounds: [7, 52.2, 85, 10], shape: 'strand' },
+  ],
   parts: [
     { key: 'hangers', label: '紅白布帶下緣與垂下的珠串', bounds: [19, 12, 67, 16],
       answerBounds: [8, 3, 85, 65], shape: 'strand' },
@@ -115,12 +120,13 @@ function intro(showCard = options.skipVideo) {
       <div class="grid2 culture-story">${photo('full', '有圓鏡、紅白織紋、珠串和竹管的臀鈴')}
       <div><p class="lead"><strong>臀鈴</strong>（katapa:ngasan）是賽夏族<strong>巴斯達隘（矮靈祭）</strong>使用的重要器物。祭典時，族人用雙肩背起臀鈴，再用繩子固定在腰間。</p>
       <p>以前會用藤皮串起竹管和薏苡果實，後來也有人用銅管等金屬管。仔細看，布面上還可以有小鏡子、珠飾和織紋。</p>
+      <p>有些臀鈴上織著像閃電的<strong>雷女紋</strong>。傳說雷女教賽夏族人種田，族人用這個圖案記住她的故事。</p>
       <p>舞步一動，管子碰在一起就會發出聲音，幫族人跟著節奏舞動，也寄託祈求平安的心願。</p></div></div>
       <div class="actions">${btn('我準備好了 →', 'toSound')}</div>`);
     return;
   }
 
-  panel(`<span class="eyebrow">文化影片｜約 1 分鐘</span>
+  panel(`<span class="eyebrow">文化影片｜約 1 分 15 秒</span>
     <h2>先認識賽夏族和臀鈴</h2>
     <div class="video-wrap"><video id="introVideo" controls playsinline preload="metadata" ${options.mute ? 'muted' : ''}></video></div>
     <p id="videoNote" class="muted fine">${options.mute ? '目前為靜音模式，可以跟著影片字幕看。' : '影片結束後會自動進入下一關。'}</p>
@@ -139,7 +145,7 @@ function intro(showCard = options.skipVideo) {
       if (!video.muted) video.muted = true;
     });
   }
-  video.src = 'assets/intro.mp4';
+  video.src = `assets/intro.mp4?v=${release}`;
   video.play().catch(() => {});
 }
 
@@ -174,7 +180,8 @@ function sound() {
   const recorded = canPlayRecordings();
   const choice = material => `<button type="button" data-action="answerSound" data-material="${material}"
     class="tile answer-tile${soundAnswer === material ? (correct ? ' correct' : ' wrong') : ''}"
-    ${correct || (recorded && !recordingStarted) ? 'disabled' : ''}><span class="tube-sample ${material}" aria-hidden="true"></span><strong>${materials[material]}</strong></button>`;
+    ${correct || (recorded && !recordingStarted) ? 'disabled' : ''}>
+    <img class="tube-sample" src="assets/${materialPhotos[material]}" width="900" height="690" alt=""><strong>${materials[material]}</strong></button>`;
   panel(`<div class="eyebrow">👂 聲音偵探</div>
     <div class="question-heading"><h2>${question.title}</h2>
       <span class="sound-stars" aria-label="答對 ${soundStep + Number(correct)} 題"><span aria-hidden="true">${last || correct ? '★' : '☆'} ${last && correct ? '★' : '☆'}</span></span></div>
@@ -215,8 +222,9 @@ function photoBoard(photoKey, question) {
       ? `<button type="button" ${attributes} data-action="chooseRegion" aria-label="${label}" ${huntSolved ? 'disabled' : ''}></button>`
       : `<span ${attributes} aria-hidden="true"></span>`;
   }).join('');
-  return `<div class="photo-board photo-board-${photoKey}" ${question ? 'data-hunt-photo role="group" aria-label="臀鈴實拍照片，可點選部位"' : 'aria-hidden="true"'}>
-    ${photo(photoKey)}${targets}
+  const picture = photoKey === 'thunder' ? `<div class="thunder-crop">${photo(photoKey)}</div>` : photo(photoKey);
+  return `<div class="photo-board photo-board-${photoKey}" ${question ? 'data-hunt-photo role="group" aria-label="臀鈴圖片，可點選部位"' : 'aria-hidden="true"'}>
+    ${picture}${targets}
     ${question && tapPoint ? `<span aria-hidden="true" class="tap-ripple" style="--tap-x:${tapPoint.x}%;--tap-y:${tapPoint.y}%"></span>` : ''}
   </div>`;
 }
@@ -243,9 +251,6 @@ function huntRecap() {
       <figure>${photoBoard('parts')}<figcaption>懸掛處與竹管</figcaption></figure>
     </div>
     <p class="hint hunt-recap-text">有些臀鈴用圓鏡來裝飾，有些還織上雷女紋。珠串吊起竹管，竹管一晃就會碰出聲音，讓族人跟著同一個節奏舞動。</p>
-    <p class="fine muted">雷女紋照片由 Benson KC Fang 拍攝，已縮小尺寸。
-      <a href="https://commons.wikimedia.org/wiki/File:Saisiyat_pattern_of_the_Goddess_of_Thunder.jpg">原圖</a>
-      · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>
     <div class="actions">${btn('前往文化解謎 →', 'toCulture')}</div>`);
 }
 
@@ -258,7 +263,7 @@ function hunt() {
     <div class="question-heading"><h2>${question.title}</h2><span class="clue-count">找到 ${count}／${huntQuestions.length} 個線索</span></div>
     <div class="grid2 hunt-layout">
       <div class="hunt-copy">
-        <p class="lead hunt-prompt">${question.prompt}<span>請點照片上的位置。</span></p>
+        <p class="lead hunt-prompt">${question.prompt}<span>請點圖片上的位置。</span></p>
         ${tapPoint ? `<div class="hint result ${huntSolved ? 'success' : 'error'}" role="status">
           ${huntSolved ? sparks() + question.success : question.hint}</div>` : ''}
         ${huntSolved ? `<div class="actions">${btn(last ? '回顧四個線索 →' : '找下一個線索 →', 'nextHunt')}</div>` : ''}
@@ -267,6 +272,11 @@ function hunt() {
     </div>
     ${huntSolved && question.region === 'thunder' ? `<details class="thunder-guide">
       <summary>看臀鈴圖解</summary>
+      <ul>
+        <li><strong>背帶和繫繩</strong> 從雙肩背起，再把臀鈴固定在腰間。</li>
+        <li><strong>小圓鏡和雷女紋</strong> 都在布面上。雷女紋像轉彎的閃電，記著雷女的故事。</li>
+        <li><strong>珠串和管子</strong> 珠串把管子吊在下面。臀鈴一晃，竹管或金屬管就會碰出聲音。</li>
+      </ul>
       <img src="assets/bell-thunder-guide.png" width="637" height="450"
         alt="臀鈴構造圖。箭頭指出圓鏡上方的黑白雷女紋，以及圓鏡下方織帶上重複的雷女紋。">
     </details>` : ''}`);
@@ -494,7 +504,6 @@ $('saveSettings').addEventListener('click', () => {
 });
 
 if ('serviceWorker' in navigator && window.isSecureContext && location.protocol.startsWith('http')) {
-  const release = new URL(document.currentScript.src).searchParams.get('v');
   navigator.serviceWorker.addEventListener('message', event => {
     if (event.data?.type === 'quest-release' && event.data.version !== release) {
       $('updateNotice').hidden = false;
