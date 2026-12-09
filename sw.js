@@ -1,5 +1,5 @@
 const CACHE_PREFIX = `saisiyat-quest:${self.registration.scope}:`;
-const RELEASE = '18';
+const RELEASE = '19';
 const CACHE = CACHE_PREFIX + 'v' + RELEASE;
 const HOME = new URL(self.registration.scope);
 const INDEX = new URL('index.html', HOME);
