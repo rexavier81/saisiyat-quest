@@ -9,6 +9,7 @@ const soundQuestions = [
   { title: '第一題', key: 'A', answer: 'bamboo' },
   { title: '第二題', key: 'B', answer: 'metal' },
 ];
+const defaultRecordings = { A: 'assets/bell-bamboo.mp3', B: 'assets/bell-metal.mp3' };
 const huntQuestions = [
   { title: '找鏡子', photo: 'full', prompt: '你能發現鏡子在哪裡嗎？', region: 'mirror',
     hint: '看看紅白花紋中間，找找一個有反光的圓形。', success: '找到了！紅白織紋中間有一面圓鏡。' },
@@ -42,7 +43,9 @@ const correctSound = new Audio('assets/answer-correct.mp3');
 const giftMusic = new Audio('assets/gift-fanfare.mp3');
 for (const audio of [celebration, correctSound, giftMusic]) audio.preload = 'none';
 const recording = new Audio();
+recording.loop = true;
 const audioData = { A: null, B: null };
+let recordingPlay = null;
 
 let stage = 0;
 let soundStep = 0;
@@ -55,11 +58,11 @@ let recordingStarted = false;
 let recordingFailed = false;
 let cultureChoice = '';
 let opened = false;
-let options = { mode: 'live', skipVideo: false, mute: false, effects: true };
+let options = { mode: 'recorded', skipVideo: false, mute: false, effects: true };
 
 try {
   const stored = JSON.parse(localStorage.getItem('saisiyat-options') || '{}');
-  options = { mode: stored?.mode === 'recorded' ? 'recorded' : 'live',
+  options = { mode: stored?.mode === 'demo' ? 'demo' : 'recorded',
     skipVideo: stored?.skipVideo === true, mute: stored?.mute === true, effects: stored?.effects !== false };
 } catch {}
 
@@ -84,8 +87,8 @@ function updateProgress() {
   });
 }
 
-function render(focus = '') {
-  stopMedia();
+function render(focus = '', { keepRecording = false } = {}) {
+  if (!keepRecording) stopMedia();
   updateProgress();
   [home, intro, sound, hunt, culture, reward][stage]();
   if (focus) {
@@ -145,7 +148,7 @@ function intro(showCard = options.skipVideo) {
 }
 
 function canPlayRecordings() {
-  return options.mode === 'recorded' && !options.mute && audioData.A && audioData.B && !recordingFailed;
+  return options.mode === 'recorded' && !options.mute && !recordingFailed;
 }
 
 function sparks() {
@@ -179,21 +182,23 @@ function sound() {
   panel(`<div class="eyebrow">👂 聲音偵探</div>
     <div class="question-heading"><h2>${question.title}</h2>
       <span class="sound-stars" aria-label="答對 ${soundStep + Number(correct)} 題"><span aria-hidden="true">${last || correct ? '★' : '☆'} ${last && correct ? '★' : '☆'}</span></span></div>
-    <p class="lead">${recorded ? '按「播放聲音」，聽完再選材質。' : '請關主搖一下教具。剛才聽到的是哪一種？'}</p>
+    <p class="lead">${recorded ? '仔細聽！剛剛響的是竹管，還是金屬管？' : '請關主搖一下教具。剛才聽到的是哪一種？'}</p>
     ${recorded && !correct ? `<div class="sound-play">${btn('▶ 播放聲音', 'playCurrent', 'secondary')}<span id="recordingStatus" class="muted" role="status"></span></div>` : ''}
     ${recordingFailed ? '<p class="hint">這題的錄音無法播放，請關主現場搖奏。</p>' : ''}
     <div class="grid2">${choice('bamboo')}${choice('metal')}</div>
     ${correct ? `<div class="hint result success" role="status">${sparks()}
       ${last ? '答對了！聲音偵探過關！' : '答對了！找到第一個聲音。'}</div>
       <div class="actions">${last ? btn('🔎 前往臀鈴尋寶 →', 'toHunt') : btn('前往第二題 →', 'nextSound')}</div>`
-    : soundAnswer ? `<div class="hint result error" role="status">${recorded ? '再播放一次，聽完再選。' : '請關主再搖一次，聽完再選。'}</div>` : ''}`);
+    : soundAnswer ? `<div class="hint result error" role="status">${recorded ? '再仔細聽聽，選另一種試試看！' : '請關主再搖一次，聽完再選。'}</div>` : ''}`);
+  if (recorded && !correct) updateRecordingControls();
 }
 
 function answerSound(material) {
   if (soundAnswer === soundQuestions[soundStep].answer) return;
   soundAnswer = material;
   const correct = material === soundQuestions[soundStep].answer;
-  render(correct ? (soundStep ? '[data-action="toHunt"]' : '[data-action="nextSound"]') : `[data-material="${material}"]`);
+  render(correct ? (soundStep ? '[data-action="toHunt"]' : '[data-action="nextSound"]') : `[data-material="${material}"]`,
+    { keepRecording: !correct });
   if (correct) celebrate('.answer-tile.correct', soundStep === 1);
 }
 
@@ -303,6 +308,7 @@ function reward() {
 }
 
 function stopMedia() {
+  recordingPlay = null;
   for (const audio of [recording, celebration, correctSound, giftMusic]) {
     audio.pause();
     if (audio.currentTime) audio.currentTime = 0;
@@ -337,16 +343,16 @@ const actions = {
   beginSound: () => {
     readyForSound = true;
     go(2);
+    playRecording();
   },
   playCurrent: () => {
-    if (!canPlayRecordings()) return;
-    stopMedia();
-    recordingStarted = false;
-    setRecordingStatus('播放中…', false);
-    recording.src = audioData[soundQuestions[soundStep].key];
-    recording.play().catch(error => {
-      if (error.name !== 'AbortError') recordingUnavailable();
-    });
+    if (recording.paused) {
+      playRecording();
+    } else {
+      recordingPlay = null;
+      recording.pause();
+      updateRecordingControls();
+    }
   },
   answerSound: button => answerSound(button.dataset.material),
   nextSound: () => {
@@ -355,6 +361,7 @@ const actions = {
     recordingStarted = false;
     recordingFailed = false;
     go(2);
+    playRecording();
   },
   toHunt: () => go(3),
   chooseRegion: (button, event) => chooseRegion(button.dataset.region, event, button),
@@ -389,12 +396,38 @@ screen.addEventListener('click', event => {
   }
 });
 
-function setRecordingStatus(text, ready) {
+function updateRecordingControls(message) {
   const status = $('recordingStatus');
   if (!status) return;
-  status.textContent = text;
+  const playing = !recording.paused;
+  screen.querySelector('[data-action="playCurrent"]').textContent = playing
+    ? '暫停聲音' : recordingStarted ? '▶ 繼續播放' : '▶ 播放聲音';
+  status.textContent = message ?? (playing ? (recordingStarted ? '循環播放中' : '正在載入聲音…')
+    : recordingStarted ? '已暫停' : '');
   screen.querySelectorAll('[data-action="answerSound"]').forEach(button => {
-    button.disabled = !ready;
+    button.disabled = !recordingStarted;
+  });
+}
+
+function playRecording() {
+  if (!$('recordingStatus') || !canPlayRecordings()) return;
+  const { key } = soundQuestions[soundStep];
+  const source = audioData[key] || defaultRecordings[key];
+  if (recording.getAttribute('src') !== source) recording.src = source;
+  const attempt = recording.play();
+  recordingPlay = attempt;
+  updateRecordingControls();
+  attempt.then(() => {
+    if (recordingPlay !== attempt) return;
+    recordingStarted = true;
+    updateRecordingControls();
+  }).catch(error => {
+    if (recordingPlay !== attempt) return;
+    if (error.name === 'NotAllowedError' || error.name === 'AbortError') {
+      updateRecordingControls('請點「播放聲音」開始。');
+    } else {
+      recordingUnavailable();
+    }
   });
 }
 
@@ -404,21 +437,17 @@ function recordingUnavailable() {
   render();
 }
 
-recording.addEventListener('ended', () => {
-  if (!$('recordingStatus')) return;
-  recordingStarted = true;
-  setRecordingStatus('聽完了！請選材質，也可以再聽一次。', true);
+recording.addEventListener('error', () => {
+  if (recordingPlay && recording.error) recordingUnavailable();
 });
-recording.addEventListener('error', recordingUnavailable);
 
 $('restartBtn').addEventListener('click', () => {
   if (stage === 0 || confirm('要清除目前這組的闖關進度並重新開始嗎？')) reset();
 });
 
 function audioStatus() {
-  const state = `錄音：第一題 ${audioData.A ? '已匯入' : '未匯入'}、第二題 ${audioData.B ? '已匯入' : '未匯入'}。`;
-  $('audioState').textContent = state + ($('audioMode').value === 'live'
-    ? ' 關主現場搖奏。' : ' 錄音模式需要兩段音檔，並關閉靜音。');
+  $('audioState').textContent = $('audioMode').value === 'demo' ? '由關主現場搖奏。'
+    : `第一題使用${audioData.A ? '匯入的' : '內建'}竹管錄音，第二題使用${audioData.B ? '匯入的' : '內建'}金屬管錄音。`;
 }
 
 $('settingsBtn').onclick = () => {
@@ -451,6 +480,8 @@ $('clearAudio').onclick = () => {
     audioData[key] = null;
     $('audioFile' + key).value = '';
   }
+  recordingStarted = false;
+  recordingFailed = false;
   audioStatus();
   if (stage === 2) render();
 };
@@ -462,6 +493,7 @@ $('saveSettings').addEventListener('click', () => {
   recordingFailed = false;
   try { localStorage.setItem('saisiyat-options', JSON.stringify(options)); } catch {}
   render();
+  if (stage === 2) playRecording();
 });
 
 if ('serviceWorker' in navigator && window.isSecureContext && location.protocol.startsWith('http')) {
