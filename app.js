@@ -119,9 +119,9 @@ function intro(showCard = options.skipVideo) {
     panel(`<p class="eyebrow">文化故事</p><h2>賽夏族與臀鈴</h2>
       <div class="grid2 culture-story">${photo('full', '有圓鏡、紅白織紋、珠串和竹管的臀鈴')}
       <div><p class="lead"><strong>臀鈴</strong>（katapa:ngasan）是賽夏族<strong>巴斯達隘（矮靈祭）</strong>使用的重要器物。祭典時，族人用雙肩背起臀鈴，再用繩子固定在腰間。</p>
-      <p>以前會用藤皮串起竹管和薏苡果實，後來也有人用銅管等金屬管。仔細看，布面上還可以有小鏡子、珠飾和織紋。</p>
-      <p>有些臀鈴上織著像閃電的<strong>雷女紋</strong>。傳說雷女教賽夏族人種田，族人用這個圖案記住她的故事。</p>
-      <p>舞步一動，管子碰在一起就會發出聲音，幫族人跟著節奏舞動，也寄託祈求平安的心願。</p></div></div>
+      <p>傳統臀鈴多用細竹管和薏苡果實，以藤皮串在一起。後來也有人用銅管等金屬管。仔細看，布面上還可以有小鏡子、珠飾和織紋。</p>
+      <p>傳說雷女教賽夏族人種田。後人把兩道閃電交織成圖案來紀念她，這就是<strong>雷女紋</strong>。</p>
+      <p>舞步一動，管子碰在一起就會發出聲音。族人跟著鈴聲起舞，也有招福避邪的寓意。</p></div></div>
       <div class="actions">${btn('我準備好了 →', 'toSound')}</div>`);
     return;
   }
@@ -185,7 +185,7 @@ function sound() {
   panel(`<div class="eyebrow">👂 聲音偵探</div>
     <div class="question-heading"><h2>${question.title}</h2>
       <span class="sound-stars" aria-label="答對 ${soundStep + Number(correct)} 題"><span aria-hidden="true">${last || correct ? '★' : '☆'} ${last && correct ? '★' : '☆'}</span></span></div>
-    <p class="lead">${recorded ? '仔細聽！剛剛響的是竹管，還是金屬管？' : '請關主搖一下教具。剛才聽到的是哪一種？'}</p>
+    <p class="lead">${recorded ? '仔細聽，現在聽到的聲音是竹管還是金屬管？' : '請關主搖一下教具。剛才聽到的是哪一種？'}</p>
     ${recorded && !correct ? `<div class="sound-play">${btn('▶ 播放聲音', 'playCurrent', 'secondary')}<span id="recordingStatus" class="muted" role="status"></span></div>` : ''}
     ${recordingFailed ? '<p class="hint">這題的錄音無法播放，請關主現場搖奏。</p>' : ''}
     <div class="grid2">${choice('bamboo')}${choice('metal')}</div>
