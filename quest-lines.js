@@ -10,8 +10,14 @@ const questLines = {
   "festival": "賽夏族巴斯達隘（矮靈祭）",
   "sports": "學校運動會",
   "right": "答對了！",
-  "sound-clear": "太棒了！聲音偵探過關！",
   "hunt-clear": "四個線索都找到了！",
-  "culture-clear": "答對了！在巴斯達隘，臀鈴會跟著舞步發出聲響。",
+  "feedback-bamboo": "答對了！找到第一個聲音。",
+  "feedback-metal": "答對了！聲音偵探過關！",
+  "feedback-mirror": "小圓鏡會反光，讓臀鈴閃閃發亮。",
+  "feedback-thunder": "紅色代表熱情，黑色提醒我們別黑心，白色代表心地純潔。",
+  "feedback-hangers": "珠串能裝飾臀鈴，也吊住竹管，帶著竹管一起搖動。",
+  "feedback-tubes": "竹管碰在一起會發出聲音，讓大家跟著同一個節奏跳舞。",
+  "feedback-culture": "答對了！在巴斯達隘，臀鈴隨舞步發出聲響，讓族人跟著同一個節奏舞動。",
+  "feedback-recap": "有些臀鈴用圓鏡來裝飾，有些還織上雷女紋。珠串吊起竹管，竹管一晃就會碰出聲音，讓族人跟著同一個節奏舞動。",
   "reward": "恭喜闖關成功！你已成為賽夏族文化探險家！"
 };

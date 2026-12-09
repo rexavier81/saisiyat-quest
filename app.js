@@ -14,13 +14,13 @@ const soundQuestions = [
 const defaultRecordings = { A: 'assets/bell-bamboo.mp3', B: `assets/bell-metal.mp3?v=${release}` };
 const huntQuestions = [
   { title: '找鏡子', photo: 'full', prompt: questLines.mirror, region: 'mirror',
-    hint: '看看紅白花紋中間，找找一個有反光的圓形。', success: '找到了！紅白織紋中間有一面圓鏡。' },
+    hint: '看看紅白花紋中間，找找一個有反光的圓形。' },
   { title: '找雷女紋', photo: 'thunder', prompt: questLines.thunder, region: 'thunder',
-    hint: '看看圓鏡上方的黑白織帶，或圓鏡下方一格格重複的黑色圖案。', success: '找到了！賽夏族把像閃電的圖案織在布上，紀念故事中的雷女。' },
+    hint: '看看圓鏡上方的黑白織帶，或圓鏡下方一格格重複的黑色圖案。' },
   { title: '找懸掛處', photo: 'parts', prompt: questLines.hangers, region: 'hangers',
-    hint: '沿著珠串往上看，找紅白布帶的下緣。', success: '找到了！珠串從紅白布帶的下緣垂下來。' },
+    hint: '沿著珠串往上看，找紅白布帶的下緣。' },
   { title: '找發聲位置', photo: 'parts', prompt: questLines.tubes, region: 'tubes',
-    hint: '再看看照片的下方，哪幾根管子離得最近？', success: '找到了！相鄰的竹管晃動時會碰在一起，發出聲音。' },
+    hint: '再看看照片的下方，哪幾根管子離得最近？' },
 ];
 const photos = {
   full: ['bell-bamboo.jpg', 800, 1092],
@@ -157,12 +157,16 @@ function sparks() {
   return '<span class="sparks" aria-hidden="true"><span>✦</span><span>★</span><span>✦</span></span>';
 }
 
-function celebrate(target, message = 'right') {
+function celebrate(target, message, headline = questLines.right) {
   screen.querySelector(target)?.classList.add('answer-pop');
   screen.insertAdjacentHTML('beforeend', `<div class="answer-celebration" aria-hidden="true">
     <div class="celebration-card"><span class="celebration-stars"><span>✦</span><span>★</span><span>✦</span></span>
-      <strong>${message === 'sound-clear' ? '聲音偵探過關！' : message === 'hunt-clear' ? questLines[message] : questLines.right}</strong></div></div>`);
-  if (options.effects) playVoice(message);
+      <strong>${headline}</strong></div></div>`);
+  if (options.effects) {
+    playAudio('assets/answer-correct.mp3', { after: () => playVoice(message) });
+  } else {
+    playVoice(message);
+  }
 }
 
 function readButton() {
@@ -174,7 +178,7 @@ function readButton() {
 function sound() {
   if (!readyForSound) {
     panel(`<div class="eyebrow">👂 聲音偵探</div><h2>先試搖臀鈴</h2>
-      <p class="lead">跟著關主輪流輕搖教學用臀鈴，每人試一次。聽聽看，哪裡發出了聲音？</p>
+      <p class="lead">跟著關主輪流輕搖臀鈴，每人試一次。聽聽看，哪裡發出了聲音？</p>
       <div class="actions">${btn('我試過了，開始答題 →', 'beginSound')}</div>`);
     return;
   }
@@ -195,7 +199,7 @@ function sound() {
     ${recordingFailed ? '<p class="hint">這題的錄音無法播放，請關主現場搖奏。</p>' : ''}
     <div class="grid2">${choice('bamboo')}${choice('metal')}</div>
     ${correct ? `<div class="hint result success" role="status">${sparks()}
-      <span>${last ? '答對了！聲音偵探過關！' : '答對了！找到第一個聲音。'}</span></div>
+      <span>${questLines[`feedback-${question.answer}`]}</span></div>
       <div class="actions">${last ? btn('🔎 前往臀鈴尋寶 →', 'toHunt') : btn('前往第二題 →', 'nextSound')}</div>`
     : soundAnswer ? `<div class="hint result error" role="status"><span>${recorded ? '再仔細聽聽，選另一種試試看！' : '請關主再搖一次，聽完再選。'}</span></div>` : ''}`);
   if (recorded && !correct) updateRecordingControls();
@@ -207,7 +211,7 @@ function answerSound(material) {
   const correct = material === soundQuestions[soundStep].answer;
   render(correct ? (soundStep ? '[data-action="toHunt"]' : '[data-action="nextSound"]') : `[data-material="${material}"]`,
     { keepMedia: !correct });
-  if (correct) celebrate('.answer-tile.correct', soundStep === 1 ? 'sound-clear' : 'right');
+  if (correct) celebrate('.answer-tile.correct', `feedback-${material}`, soundStep === 1 ? '聲音偵探過關！' : questLines.right);
 }
 
 function photo(key, alt = '') {
@@ -244,7 +248,8 @@ function chooseRegion(key, event, button) {
   tapPoint = { x: (x - bounds.left) / bounds.width * 100, y: (y - bounds.top) / bounds.height * 100 };
   huntSolved = key === question.region;
   render(huntSolved ? '[data-action="nextHunt"]' : '.hunt-prompt', { keepMedia: !huntSolved });
-  if (huntSolved) celebrate('.correct-region', huntStep === huntQuestions.length - 1 ? 'hunt-clear' : 'right');
+  if (huntSolved) celebrate('.correct-region', `feedback-${question.region}`,
+    huntStep === huntQuestions.length - 1 ? questLines['hunt-clear'] : questLines.right);
 }
 
 function huntRecap() {
@@ -255,7 +260,7 @@ function huntRecap() {
       <figure>${photoBoard('thunder')}<figcaption>雷女紋</figcaption></figure>
       <figure>${photoBoard('parts')}<figcaption>懸掛處與竹管</figcaption></figure>
     </div>
-    <p class="hint hunt-recap-text">有些臀鈴用圓鏡來裝飾，有些還織上雷女紋。珠串吊起竹管，竹管一晃就會碰出聲音，讓族人跟著同一個節奏舞動。</p>
+    <p class="hint hunt-recap-text">${questLines['feedback-recap']}</p>
     <div class="actions">${btn('前往文化解謎 →', 'toCulture')}</div>`);
 }
 
@@ -271,7 +276,7 @@ function hunt() {
         <p class="lead hunt-prompt">${question.prompt}<span>${questLines.point}</span></p>
         ${huntSolved ? '' : readButton()}
         ${tapPoint ? `<div class="hint result ${huntSolved ? 'success' : 'error'}" role="status">
-          ${huntSolved ? sparks() : ''}<span>${huntSolved ? question.success : question.hint}</span></div>` : ''}
+          ${huntSolved ? sparks() : ''}<span>${huntSolved ? questLines[`feedback-${question.region}`] : question.hint}</span></div>` : ''}
         ${huntSolved ? `<div class="actions">${btn(last ? '回顧四個線索 →' : '找下一個線索 →', 'nextHunt')}</div>` : ''}
       </div>
       ${photoBoard(question.photo, question)}
@@ -306,7 +311,7 @@ function culture() {
     </div>
     ${cultureChoice ? `<div class="hint result ${correct ? 'success' : 'error'}" role="status">
       ${correct ? sparks() : ''}<span>${correct
-      ? '答對了！在巴斯達隘，臀鈴隨舞步發出聲響，讓族人跟著同一個節奏舞動。'
+      ? questLines['feedback-culture']
       : '再試一次！想想賽夏族的重要傳統祭典。'}</span></div>` : ''}
     ${correct ? `<div class="actions">${btn('🎁 解鎖過關獎勵 →', 'toReward')}</div>` : ''}
     <div class="note">祭儀歌舞與器物使用須尊重賽夏族文化規範。</div>`);
@@ -338,11 +343,15 @@ function stopAudio(audio) {
   if (audio.currentTime) audio.currentTime = 0;
 }
 
-function playVoice(key, { player = voice, after } = {}) {
+function playVoice(key, playback) {
+  playAudio(`assets/voice-${key}.mp3`, playback);
+}
+
+function playAudio(source, { player = voice, after } = {}) {
   if (options.mute) return;
   stopAudio(player);
   player.loop = false;
-  player.src = `assets/voice-${key}.mp3`;
+  player.src = source;
   const finish = () => {
     if (player.onended !== finish) return;
     player.onended = null;
@@ -434,7 +443,8 @@ const actions = {
     huntSolved = false;
     tapPoint = null;
     go(3);
-    readQuestion();
+    if (huntQuestions[huntStep]) readQuestion();
+    else playVoice('feedback-recap');
   },
   toCulture: () => {
     go(4);
@@ -443,7 +453,7 @@ const actions = {
   chooseFestival: () => {
     cultureChoice = 'festival';
     render('[data-action="toReward"]');
-    celebrate('.scene-card.good', 'culture-clear');
+    celebrate('.scene-card.good', 'feedback-culture');
   },
   chooseSports: () => { cultureChoice = 'sports'; render('[data-action="chooseSports"]', { keepMedia: true }); },
   toReward: () => {
