@@ -5,6 +5,8 @@ const screen = $('screen');
 const progress = $('progress');
 const badges = document.querySelector('.quest-badges');
 const release = new URL(document.currentScript.src).searchParams.get('v');
+const HUNT_STAGE = 2;
+const SOUND_STAGE = 3;
 const materials = { bamboo: '竹管', metal: '金屬管' };
 const materialPhotos = { bamboo: 'bell-bamboo-parts.jpg', metal: 'bell-metal.jpg' };
 const soundQuestions = [
@@ -19,8 +21,8 @@ const huntQuestions = [
     hint: '看看圓鏡上方的黑白織帶，或圓鏡下方一格格重複的黑色圖案。' },
   { title: '找懸掛處', photo: 'parts', prompt: questLines.hangers, region: 'hangers',
     hint: '沿著珠串往上看，找紅白布帶的下緣。' },
-  { title: '找發聲位置', photo: 'parts', prompt: questLines.tubes, region: 'tubes',
-    hint: '再看看照片的下方，哪幾根管子離得最近？' },
+  { title: '找竹管', photo: 'parts', prompt: questLines.tubes, region: 'tubes',
+    hint: '看看照片下方，找找掛在珠串底下的一排長管。' },
 ];
 const photos = {
   full: ['bell-bamboo.jpg', 800, 1092],
@@ -95,10 +97,10 @@ function panel(content, hero = false) {
 function updateProgress() {
   progress.setAttribute('aria-valuenow', String(stage));
   progress.firstElementChild.style.width = `${stage * 20}%`;
-  $('footStep').textContent = ['歡迎參加', '文化故事', '聲音偵探', '臀鈴尋寶', '文化解謎', '過關獎勵'][stage];
+  $('footStep').textContent = ['歡迎參加', '文化故事', '臀鈴尋寶', '聲音偵探', '文化解謎', '過關獎勵'][stage];
   badges.hidden = stage === 0;
-  const earned = [stage > 2 || (soundStep === 1 && soundAnswer === 'metal'),
-    stage > 3 || huntStep + Number(huntSolved) === huntQuestions.length, cultureChoice === 'festival' || stage === 5];
+  const earned = [stage > HUNT_STAGE || huntStep + Number(huntSolved) === huntQuestions.length,
+    stage > SOUND_STAGE || (soundStep === 1 && soundAnswer === 'metal'), cultureChoice === 'festival' || stage === 5];
   badges.querySelectorAll('[data-badge]').forEach((badge, index) => {
     badge.classList.toggle('earned', earned[index]);
     badge.querySelector('.badge-status').textContent = earned[index] ? '已取得' : '未取得';
@@ -108,7 +110,7 @@ function updateProgress() {
 function render(focus = '', { keepMedia = false } = {}) {
   if (!keepMedia) stopMedia();
   updateProgress();
-  [home, intro, sound, hunt, culture, reward][stage]();
+  [home, intro, hunt, sound, culture, reward][stage]();
   if (focus) {
     const target = screen.querySelector(focus);
     if (target && !target.matches('button')) target.setAttribute('tabindex', '-1');
@@ -143,7 +145,7 @@ function intro(showCard = options.skipVideo) {
       <p>早期，族人用藤皮把細竹管和薏苡果實穿在一起，做成臀鈴。後來，細竹管逐漸換成銅管。仔細看，布面上還可以有小鏡子、珠飾和織紋。</p>
       <p>傳說雷女教賽夏族人種田。後人把兩道閃電交織成圖案來紀念她，這就是<strong>雷女紋</strong>。</p>
       <p>舞步一動，管子碰在一起就會發出聲音。族人跟著鈴聲起舞，也有招福避邪的寓意。</p></div></div>
-      <div class="actions">${btn('我準備好了 →', 'toSound')}</div>`);
+      <div class="actions">${btn('開始臀鈴尋寶 →', 'toHunt')}</div>`);
     return;
   }
 
@@ -152,11 +154,11 @@ function intro(showCard = options.skipVideo) {
     <div class="video-wrap"><video id="introVideo" controls playsinline preload="metadata" ${options.mute ? 'muted' : ''}></video></div>
     <p id="videoNote" class="muted fine">${options.mute ? '目前為靜音模式，可以跟著影片字幕看。' : '影片結束後會自動進入下一關。'}</p>
     <div class="actions">${btn('閱讀文化圖卡', 'showCultureCard', 'secondary')}
-      ${btn('略過影片，開始聲音挑戰 →', 'toSound', 'secondary')}</div>`);
+      ${btn('略過影片，開始臀鈴尋寶 →', 'toHunt', 'secondary')}</div>`);
 
   const video = $('introVideo');
   video.addEventListener('ended', () => {
-    if (stage === 1) enterPractice();
+    if (stage === 1) enterHunt();
   }, { once: true });
   video.addEventListener('error', () => {
     $('videoNote').textContent = '影片目前無法播放，可改讀文化圖卡後繼續闖關。';
@@ -174,8 +176,13 @@ function intro(showCard = options.skipVideo) {
   });
 }
 
+function enterHunt() {
+  go(HUNT_STAGE);
+  readQuestion();
+}
+
 function enterPractice() {
-  go(2);
+  go(SOUND_STAGE);
   playExplanation('practice');
 }
 
@@ -230,7 +237,7 @@ function sound() {
     <div class="grid2">${choice('bamboo')}${choice('metal')}</div>
     ${correct ? `<div class="hint result success" role="status">${sparks()}
       <span>${questLines[`feedback-${question.answer}`]}</span></div>
-      ${last ? explanationControls('feedback-metal', '🔎 前往臀鈴尋寶 →', 'toHunt')
+      ${last ? explanationControls('feedback-metal', '✨ 前往文化解謎 →', 'toCulture')
         : explanationControls('feedback-bamboo', '前往第二題 →', 'nextSound')}`
     : soundAnswer ? `<div class="hint result error" role="status"><span>${recorded ? '再仔細聽聽，選另一種試試看！' : '請關主再搖一次，聽完再選。'}</span></div>` : ''}`);
   if (recorded && !correct) updateRecordingControls();
@@ -240,7 +247,7 @@ function answerSound(material) {
   if (soundAnswer === soundQuestions[soundStep].answer) return;
   soundAnswer = material;
   const correct = material === soundQuestions[soundStep].answer;
-  render(correct ? (soundStep ? '[data-action="toHunt"]' : '[data-action="nextSound"]') : `[data-material="${material}"]`,
+  render(correct ? (soundStep ? '[data-action="toCulture"]' : '[data-action="nextSound"]') : `[data-material="${material}"]`,
     { keepMedia: !correct });
   if (correct) celebrate('.answer-tile.correct', `feedback-${material}`, soundStep === 1 ? '聲音偵探過關！' : questLines.right);
 }
@@ -292,7 +299,7 @@ function huntRecap() {
       <figure>${photoBoard('parts')}<figcaption>懸掛處與竹管</figcaption></figure>
     </div>
     <p class="hint hunt-recap-text">${questLines['feedback-recap']}</p>
-    ${explanationControls('feedback-recap', '前往文化解謎 →', 'toCulture')}`);
+    ${explanationControls('feedback-recap', '前往試搖臀鈴 →', 'toSound')}`);
 }
 
 function hunt() {
@@ -385,8 +392,8 @@ function prepareQuestMusic() {
 function syncQuestMusic() {
   if (!questMusicBuffer) return;
   const time = questMusicContext.currentTime;
-  const active = !options.mute && stage >= 2 && stage <= 4;
-  const liveListening = stage === 2 && readyForSound && !canPlayRecordings()
+  const active = !options.mute && stage >= HUNT_STAGE && stage <= 4;
+  const liveListening = stage === SOUND_STAGE && readyForSound && !canPlayRecordings()
     && soundAnswer !== soundQuestions[soundStep].answer;
   if (!active || liveListening || recordingPlay) {
     if (questMusicSource) {
@@ -489,9 +496,9 @@ function playRewardMusic() {
 
 function readQuestion() {
   if (options.mute || !$('questionStatus')) return;
-  const soundReading = stage === 2 && canPlayRecordings();
-  const key = stage === 2 ? (soundReading ? 'material' : 'demo')
-    : stage === 3 ? huntQuestions[huntStep].region : 'culture';
+  const soundReading = stage === SOUND_STAGE && canPlayRecordings();
+  const key = stage === SOUND_STAGE ? (soundReading ? 'material' : 'demo')
+    : stage === HUNT_STAGE ? huntQuestions[huntStep].region : 'culture';
   const player = soundReading ? recording : voice;
   if (soundReading) {
     recordingPlay = null;
@@ -542,10 +549,11 @@ const actions = {
     heading.setAttribute('tabindex', '-1');
     heading.focus();
   },
+  toHunt: enterHunt,
   toSound: enterPractice,
   beginSound: () => {
     readyForSound = true;
-    go(2);
+    go(SOUND_STAGE);
     readQuestion();
   },
   readQuestion,
@@ -566,11 +574,7 @@ const actions = {
     soundAnswer = '';
     recordingStarted = false;
     recordingFailed = false;
-    go(2);
-    readQuestion();
-  },
-  toHunt: () => {
-    go(3);
+    go(SOUND_STAGE);
     readQuestion();
   },
   chooseRegion: (button, event) => chooseRegion(button.dataset.region, event, button),
@@ -578,7 +582,7 @@ const actions = {
     huntStep++;
     huntSolved = false;
     tapPoint = null;
-    go(3);
+    go(HUNT_STAGE);
     if (huntQuestions[huntStep]) readQuestion();
     else playExplanation('feedback-recap');
   },
@@ -697,7 +701,7 @@ for (const key of ['A', 'B']) {
     recordingStarted = false;
     recordingFailed = false;
     audioStatus();
-    if (stage === 2 && readyForSound && soundAnswer !== soundQuestions[soundStep].answer) render();
+    if (stage === SOUND_STAGE && readyForSound && soundAnswer !== soundQuestions[soundStep].answer) render();
   });
 }
 
@@ -710,7 +714,7 @@ $('clearAudio').onclick = () => {
   recordingStarted = false;
   recordingFailed = false;
   audioStatus();
-  if (stage === 2 && readyForSound && soundAnswer !== soundQuestions[soundStep].answer) render();
+  if (stage === SOUND_STAGE && readyForSound && soundAnswer !== soundQuestions[soundStep].answer) render();
 };
 
 $('saveSettings').addEventListener('click', () => {
@@ -728,7 +732,7 @@ $('saveSettings').addEventListener('click', () => {
   render();
   const pending = screen.querySelector('[data-explanation-next]:disabled');
   if (pending) playExplanation(pending.dataset.explanationNext);
-  else if (stage === 2) playRecording();
+  else if (stage === SOUND_STAGE) playRecording();
 });
 
 if ('serviceWorker' in navigator && window.isSecureContext && location.protocol.startsWith('http')) {
