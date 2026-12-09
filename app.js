@@ -126,7 +126,7 @@ function intro(showCard = options.skipVideo) {
     return;
   }
 
-  panel(`<span class="eyebrow">文化影片｜約 1 分 15 秒</span>
+  panel(`<span class="eyebrow">文化影片｜1 分鐘</span>
     <h2>先認識賽夏族和臀鈴</h2>
     <div class="video-wrap"><video id="introVideo" controls playsinline preload="metadata" ${options.mute ? 'muted' : ''}></video></div>
     <p id="videoNote" class="muted fine">${options.mute ? '目前為靜音模式，可以跟著影片字幕看。' : '影片結束後會自動進入下一關。'}</p>
