@@ -1,5 +1,5 @@
 const CACHE_PREFIX = `saisiyat-quest:${self.registration.scope}:`;
-const RELEASE = '21';
+const RELEASE = '22';
 const CACHE = CACHE_PREFIX + 'v' + RELEASE;
 const HOME = new URL(self.registration.scope);
 const INDEX = new URL('index.html', HOME);
@@ -8,9 +8,10 @@ const MEDIA_TYPES = new Map([
   [new URL('assets/bell-bamboo.mp3', self.registration.scope).href, 'audio/mpeg'],
   [new URL(`assets/bell-metal.mp3?v=${RELEASE}`, self.registration.scope).href, 'audio/mpeg'],
   [new URL('assets/answer-correct.mp3', HOME).href, 'audio/mpeg'],
+  [new URL('assets/reward-loop.wav', HOME).href, 'audio/wav'],
 ]);
-for (const name of ['material', 'demo', 'mirror', 'thunder', 'hangers', 'tubes', 'culture',
-  'reward', 'feedback-bamboo', 'feedback-metal', 'feedback-mirror', 'feedback-thunder',
+for (const name of ['opening', 'practice', 'material', 'demo', 'mirror', 'thunder', 'hangers', 'tubes', 'culture',
+  'reward-greeting', 'feedback-bamboo', 'feedback-metal', 'feedback-mirror', 'feedback-thunder',
   'feedback-hangers', 'feedback-tubes', 'feedback-culture', 'feedback-recap']) {
   MEDIA_TYPES.set(new URL(`assets/voice-${name}.mp3`, HOME).href, 'audio/mpeg');
 }

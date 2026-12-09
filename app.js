@@ -41,6 +41,7 @@ const photoRegions = {
 };
 const voice = new Audio();
 const recording = new Audio();
+const rewardMusic = new Audio();
 const audioData = { A: null, B: null };
 let recordingPlay = null;
 let readingSoundQuestion = false;
@@ -106,8 +107,8 @@ function go(next) {
 function home() {
   panel(`<div class="hero-layout">
     <div>
-      <h1><span class="hero-chime">鈴鈴噹！</span><span>賽夏族文化探險家</span></h1>
-      <p class="lead">跟著臀鈴出發，聽聲音、找紋樣，認識賽夏族的故事與祭典。</p>
+      <h1><span class="hero-chime">${questLines.homeChime}</span><span>${questLines.homeTitle}</span></h1>
+      <p class="lead">${questLines.homeSubtitle}</p>
       <div class="actions">${btn('▶ 開始探險', 'start')}</div>
     </div>
     <figure class="hero-bell">${photo('full', '有小圓鏡、紅白織帶、珠串和竹管的臀鈴')}</figure>
@@ -135,7 +136,7 @@ function intro(showCard = options.skipVideo) {
 
   const video = $('introVideo');
   video.addEventListener('ended', () => {
-    if (stage === 1) go(2);
+    if (stage === 1) enterPractice();
   }, { once: true });
   video.addEventListener('error', () => {
     $('videoNote').textContent = '影片目前無法播放，可改讀文化圖卡後繼續闖關。';
@@ -146,7 +147,16 @@ function intro(showCard = options.skipVideo) {
     });
   }
   video.src = `assets/intro.mp4?v=${release}`;
-  video.play().catch(() => {});
+  video.play().catch(error => {
+    if (error.name === 'NotAllowedError' && video.isConnected) {
+      $('videoNote').textContent = '請點影片上的播放鍵。影片結束後會自動進入下一關。';
+    }
+  });
+}
+
+function enterPractice() {
+  go(2);
+  playVoice('practice');
 }
 
 function canPlayRecordings() {
@@ -177,8 +187,8 @@ function readButton() {
 
 function sound() {
   if (!readyForSound) {
-    panel(`<div class="eyebrow">👂 聲音偵探</div><h2>先試搖臀鈴</h2>
-      <p class="lead">跟著關主輪流輕搖臀鈴，每人試一次。聽聽看，哪裡發出了聲音？</p>
+    panel(`<div class="eyebrow">👂 聲音偵探</div><h2>${questLines.practiceTitle}</h2>
+      <p class="lead">${questLines.practiceLead}</p>
       <div class="actions">${btn('我試過了，開始答題 →', 'beginSound')}</div>`);
     return;
   }
@@ -333,6 +343,7 @@ function stopMedia() {
   readingSoundQuestion = false;
   stopAudio(recording);
   stopAudio(voice);
+  stopAudio(rewardMusic);
   $('introVideo')?.pause();
 }
 
@@ -347,10 +358,10 @@ function playVoice(key, playback) {
   playAudio(`assets/voice-${key}.mp3`, playback);
 }
 
-function playAudio(source, { player = voice, after } = {}) {
+function playAudio(source, { player = voice, after, loop = false } = {}) {
   if (options.mute) return;
   stopAudio(player);
-  player.loop = false;
+  player.loop = loop;
   player.src = source;
   const finish = () => {
     if (player.onended !== finish) return;
@@ -361,6 +372,10 @@ function playAudio(source, { player = voice, after } = {}) {
   player.onended = finish;
   player.onerror = finish;
   player.play().catch(finish);
+}
+
+function playRewardMusic() {
+  playAudio('assets/reward-loop.wav', { player: rewardMusic, loop: true });
 }
 
 function readQuestion() {
@@ -400,7 +415,16 @@ function reset() {
 }
 
 const actions = {
-  start: () => go(1),
+  start: () => {
+    if (options.mute) {
+      go(1);
+      return;
+    }
+    const startButton = screen.querySelector('[data-action="start"]');
+    startButton.disabled = true;
+    startButton.textContent = '開場朗讀中…';
+    playVoice('opening', { after: () => go(1) });
+  },
   showCultureCard: () => {
     stopMedia();
     intro(true);
@@ -408,7 +432,7 @@ const actions = {
     heading.setAttribute('tabindex', '-1');
     heading.focus();
   },
-  toSound: () => go(2),
+  toSound: enterPractice,
   beginSound: () => {
     readyForSound = true;
     go(2);
@@ -458,7 +482,10 @@ const actions = {
   chooseSports: () => { cultureChoice = 'sports'; render('[data-action="chooseSports"]', { keepMedia: true }); },
   toReward: () => {
     go(5);
-    if (options.effects) playVoice('reward');
+    if (options.effects) {
+      playRewardMusic();
+      playVoice('reward-greeting');
+    }
   },
   openGift: () => {
     opened = true;
@@ -574,6 +601,11 @@ $('saveSettings').addEventListener('click', () => {
   recordingStarted = false;
   recordingFailed = false;
   try { localStorage.setItem('saisiyat-options', JSON.stringify(options)); } catch {}
+  if (stage === 5) {
+    if (options.mute || !options.effects) stopMedia();
+    else if (rewardMusic.paused) playRewardMusic();
+    return;
+  }
   render();
   if (stage === 2) playRecording();
 });
