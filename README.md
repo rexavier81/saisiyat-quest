@@ -18,9 +18,6 @@
 - 「找雷女紋」答對後可展開活動方提供的臀鈴構造圖，對照圖上的雷女紋標示。
 - 文化重點：賽夏族巴斯達隘（矮靈祭）與臀鈴的祭儀關聯；竹管／金屬管聲音的觀察；辨識材料及構造。避免競速穿戴或模仿正式祭儀。
 
-## 文化解謎照片
-- 苗栗海口國小運動會接力賽。曾成訓攝，2014 年。[Wikimedia Commons 原圖](https://commons.wikimedia.org/wiki/File:2014-11-15_Relay_race_on_the_Sports_day_of_Haikou_Elementary_School_%28Zhunan%29.jpg)，[CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)，已縮小尺寸。
-
 ## 活動建議時間
 - 文化影片約 1 分鐘（可於關主設定切換成圖卡）
 - 實作時間依每組人數調整

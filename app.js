@@ -282,21 +282,15 @@ function culture() {
         <span class="scene-label"><strong>賽夏族巴斯達隘（矮靈祭）</strong></span>
       </button>
       <button type="button" data-action="chooseSports" class="scene-card${cultureChoice === 'sports' ? ' bad' : ''}" ${correct ? 'disabled' : ''}>
-        <img class="scene-photo sports-photo" src="assets/school-sports-relay.jpg" width="960" height="641" alt="學生在跑道上等候接棒">
-        <span class="scene-label"><strong>學校運動會</strong><small>苗栗海口國小接力賽，2014 年</small></span>
+        <img class="scene-photo sports-photo" src="assets/school-relay-race.jpg" width="1176" height="883" alt="學生手持接力棒跑在運動會跑道上">
+        <span class="scene-label"><strong>學校運動會</strong></span>
       </button>
     </div>
     ${cultureChoice ? `<div class="hint result ${correct ? 'success' : 'error'}" role="status">${correct
       ? sparks() + '答對了！在巴斯達隘，臀鈴隨舞步發出聲響，讓族人跟著同一個節奏舞動。'
       : '再試一次！想想賽夏族的重要傳統祭典。'}</div>` : ''}
     ${correct ? `<div class="actions">${btn('🎁 解鎖過關獎勵 →', 'toReward')}</div>` : ''}
-    <div class="note">祭儀歌舞與器物使用須尊重賽夏族文化規範。</div>
-    <details class="photo-credits">
-      <summary>運動會照片來源與授權</summary>
-      <ul>
-        <li><a href="https://commons.wikimedia.org/wiki/File:2014-11-15_Relay_race_on_the_Sports_day_of_Haikou_Elementary_School_(Zhunan).jpg">海口國小運動會接力賽</a>，曾成訓攝，2014 年。<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>，已縮小尺寸。</li>
-      </ul>
-    </details>`);
+    <div class="note">祭儀歌舞與器物使用須尊重賽夏族文化規範。</div>`);
 }
 
 function reward() {

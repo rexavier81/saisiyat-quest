@@ -72,11 +72,6 @@
 .sports-photo{object-position:50% 58%}
 .scene-label{display:grid;flex:1;align-content:center;width:100%;gap:3px;padding:11px 8px 13px}
 .scene-label strong{padding:0;font-size:clamp(16px,2.1vw,21px)}
-.scene-label small{color:#536a60;font-size:clamp(11px,1.45vw,14px);line-height:1.45}
-.photo-credits{color:#405c53;font-size:13px;line-height:1.65}
-.photo-credits summary{width:fit-content;min-height:44px;padding:9px 0;cursor:pointer}
-.photo-credits ul{margin:0 0 12px;padding-inline-start:1.4em}
-.photo-credits a{color:#225e4e;text-decoration:underline;text-underline-offset:2px}
 .answer-pop{animation:correct-pop .62s ease-out both}
 .answer-celebration{position:fixed;inset:0;display:grid;place-items:center;z-index:5;pointer-events:none;animation:celebration-in-out 1.16s ease-in-out both}
 .celebration-card{display:grid;justify-items:center;gap:3px;padding:12px 30px 20px;min-width:min(280px,84vw);border:3px solid #de9d35;border-radius:25px;background:#fff7dd;color:#56370e;box-shadow:0 10px 45px #493c2e48;font-size:clamp(25px,5vw,43px);text-align:center;animation:celebration-pop .55s cubic-bezier(.2,.85,.3,1.12) both}

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = `saisiyat-quest:${self.registration.scope}:`;
-const RELEASE = '12';
+const RELEASE = '13';
 const CACHE = CACHE_PREFIX + 'v' + RELEASE;
 const HOME = new URL(self.registration.scope);
 const INDEX = new URL('index.html', HOME);
@@ -18,7 +18,7 @@ const FILES = [
   `app.js?v=${RELEASE}`,
   'manifest.webmanifest',
   'assets/pastay-bells.jpg',
-  'assets/school-sports-relay.jpg',
+  'assets/school-relay-race.jpg',
   'assets/bell-bamboo.jpg',
   'assets/bell-bamboo-parts.jpg',
   'assets/bell-metal.jpg',
