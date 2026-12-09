@@ -11,7 +11,7 @@ const soundQuestions = [
   { title: '第一題', key: 'A', answer: 'bamboo' },
   { title: '第二題', key: 'B', answer: 'metal' },
 ];
-const defaultRecordings = { A: 'assets/bell-bamboo.mp3', B: 'assets/bell-metal.mp3' };
+const defaultRecordings = { A: 'assets/bell-bamboo.mp3', B: `assets/bell-metal.mp3?v=${release}` };
 const huntQuestions = [
   { title: '找鏡子', photo: 'full', prompt: '你能發現鏡子在哪裡嗎？', region: 'mirror',
     hint: '看看紅白花紋中間，找找一個有反光的圓形。', success: '找到了！紅白織紋中間有一面圓鏡。' },
