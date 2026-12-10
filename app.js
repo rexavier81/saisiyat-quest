@@ -47,6 +47,11 @@ const rewardMusic = new Audio();
 const questMusic = new Audio();
 const questMusicTrack = `assets/quest-loop.wav?v=${release}`;
 const questMusicButton = $('playQuestMusic');
+// Cue times in voice-reward-sequence.mp3, after the congratulatory narration.
+const rewardPhrases = [
+  { key: 'thanks', text: 'ma’alo’', translation: '謝謝', start: 6.082, end: 7.046 },
+  { key: 'farewell', text: 'pil’awan', translation: '再見', start: 7.566, end: 8.483 },
+];
 const audioData = { A: null, B: null };
 let recordingPlay = null;
 let readingSoundQuestion = false;
@@ -66,7 +71,6 @@ let tapPoint = null;
 let recordingStarted = false;
 let recordingFailed = false;
 let cultureChoice = '';
-let opened = false;
 let options = { mode: 'recorded', skipVideo: false, mute: false, effects: true };
 
 try {
@@ -131,8 +135,12 @@ function home() {
     <div>
       <h1><span class="hero-chime">${questLines.homeChime}</span><span>${questLines.homeTitle}</span></h1>
       <p class="lead">${questLines.homeSubtitle}</p>
-      <p class="hero-greeting"><span lang="xsy">${questLines.homeGreeting}</span>
-        <span>${questLines.homeGreetingTranslation}</span></p>
+      <div class="hero-greeting">
+        <p><span lang="xsy">${questLines.homeGreeting}</span>
+          <span>${questLines.homeGreetingTranslation}</span></p>
+        <button type="button" class="phrase-button" data-action="playPhrase" data-phrase="home-greeting"
+          aria-label="播放賽夏族語：大家好" ${options.mute ? 'disabled' : ''}><span aria-hidden="true">🔊</span> 聽發音</button>
+      </div>
       <div class="actions">${btn('▶ 開始探險', 'start')}</div>
     </div>
     <figure class="hero-bell">${photo('full', '有小圓鏡、紅白織帶、珠串和竹管的臀鈴')}</figure>
@@ -361,11 +369,37 @@ function reward() {
   const box = '<span class="gift-art" aria-hidden="true"><span class="gift-base"></span><span class="gift-lid"></span></span>';
   panel(`<div class="reward-panel"><span class="bell-medal" aria-hidden="true"></span><h1>恭喜闖關成功！</h1>
     <p class="reward-text">你已成為賽夏族文化探險家！</p>
-    ${opened ? `<div class="gift gift-open" role="status" tabindex="-1">${box}<span class="confetti" aria-hidden="true">
-      <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>
-      <strong>請關主蓋章，每人領取一份獎勵品！</strong></div>`
-    : `<button type="button" class="gift" data-action="openGift">${box}<strong>打開禮物盒</strong></button>`}
+    <div class="reward-phrases">
+      ${rewardPhrases.map(({ key, text, translation }) => `<button type="button" class="phrase-button"
+        data-action="playPhrase" data-phrase="${key}" aria-label="播放賽夏族語：${translation}" disabled>
+        <span aria-hidden="true">🔊</span><span lang="xsy">${text}</span><span>（${translation}）</span>
+      </button>`).join('')}
+    </div>
+    <div id="rewardPrize" class="gift gift-open" role="status" hidden>${box}
+      <span class="confetti" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </span>
+      <strong>請找關主蓋章，<span class="prize-reward">每人領取一份獎勵品！</span></strong>
+    </div>
     <div class="actions">${btn('↻ 下一組重新開始', 'reset', 'secondary')}</div></div>`);
+}
+
+function highlightPhrase(key) {
+  screen.querySelectorAll('[data-phrase]').forEach(button => {
+    button.classList.toggle('playing', button.dataset.phrase === key);
+  });
+}
+
+function playPhrase(button) {
+  const key = button.dataset.phrase;
+  highlightPhrase(key);
+  playVoice(key, { after: () => highlightPhrase() });
+}
+
+function finishRewardSpeech() {
+  highlightPhrase();
+  $('rewardPrize').hidden = false;
+  screen.querySelectorAll('[data-phrase]').forEach(button => { button.disabled = options.mute; });
 }
 
 function syncQuestMusic(retry = false) {
@@ -465,6 +499,7 @@ function stopMedia() {
 function stopAudio(audio) {
   audio.onended = null;
   audio.onerror = null;
+  audio.ontimeupdate = null;
   audio.pause();
   if (audio.currentTime) audio.currentTime = 0;
 }
@@ -473,7 +508,7 @@ function playVoice(key, playback) {
   playAudio(`assets/voice-${key}.mp3`, playback);
 }
 
-function playAudio(source, { player = voice, after, loop = false } = {}) {
+function playAudio(source, { player = voice, after, onTimeUpdate, loop = false } = {}) {
   if (options.mute) return;
   stopAudio(player);
   player.loop = loop;
@@ -484,11 +519,13 @@ function playAudio(source, { player = voice, after, loop = false } = {}) {
     if (player.onended !== complete) return;
     player.onended = null;
     player.onerror = null;
+    player.ontimeupdate = null;
     after?.(failed);
     syncQuestMusic();
   };
   player.onended = complete;
   player.onerror = fail;
+  if (onTimeUpdate) player.ontimeupdate = () => onTimeUpdate(player.currentTime);
   player.play().catch(fail);
   syncQuestMusic();
 }
@@ -530,7 +567,6 @@ function reset() {
   huntSolved = false;
   tapPoint = null;
   cultureChoice = '';
-  opened = false;
   go(0);
 }
 
@@ -541,6 +577,9 @@ const actions = {
       return;
     }
     openingNarration = true;
+    stopAudio(voice);
+    highlightPhrase();
+    screen.querySelector('[data-phrase="home-greeting"]').disabled = true;
     const startButton = screen.querySelector('[data-action="start"]');
     startButton.disabled = true;
     startButton.textContent = '開場朗讀中…';
@@ -550,6 +589,7 @@ const actions = {
       after: () => go(1),
     });
   },
+  playPhrase,
   showCultureCard: () => {
     stopMedia();
     intro(true);
@@ -606,14 +646,15 @@ const actions = {
   chooseSports: () => { cultureChoice = 'sports'; render('[data-action="chooseSports"]', { keepMedia: true }); },
   toReward: () => {
     go(5);
-    if (options.effects) {
-      playRewardMusic();
-      playVoice('reward-greeting');
+    if (options.mute || !options.effects) {
+      finishRewardSpeech();
+      return;
     }
-  },
-  openGift: () => {
-    opened = true;
-    render('.gift-open', { keepMedia: true });
+    playRewardMusic();
+    playVoice('reward-sequence', {
+      onTimeUpdate: time => highlightPhrase(rewardPhrases.find(({ start, end }) => start <= time && time < end)?.key),
+      after: finishRewardSpeech,
+    });
   },
   reset,
 };
@@ -732,8 +773,20 @@ $('saveSettings').addEventListener('click', () => {
   recordingFailed = false;
   try { localStorage.setItem('saisiyat-options', JSON.stringify(options)); } catch {}
   if (stage === 5) {
-    if (options.mute || !options.effects) stopMedia();
-    else if (rewardMusic.paused) playRewardMusic();
+    if (options.mute) {
+      stopMedia();
+      finishRewardSpeech();
+    } else {
+      if (!options.effects) {
+        stopAudio(rewardMusic);
+        if ($('rewardPrize').hidden) stopAudio(voice);
+      } else if (rewardMusic.paused) playRewardMusic();
+      if (!options.effects || !$('rewardPrize').hidden) {
+        screen.querySelectorAll('[data-phrase]').forEach(button => { button.disabled = false; });
+        $('rewardPrize').hidden = false;
+        if (voice.paused) highlightPhrase();
+      }
+    }
     return;
   }
   render();
