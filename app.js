@@ -44,8 +44,8 @@ const photoRegions = {
 const voice = new Audio();
 const recording = new Audio();
 const rewardMusic = new Audio();
-const questMusic = new Audio(`assets/quest-loop.wav?v=${release}`);
-questMusic.loop = true;
+const questMusic = new Audio();
+const questMusicTrack = `assets/quest-loop.wav?v=${release}`;
 const questMusicButton = $('playQuestMusic');
 const audioData = { A: null, B: null };
 let recordingPlay = null;
@@ -369,7 +369,8 @@ function reward() {
 }
 
 function syncQuestMusic(retry = false) {
-  const active = !options.mute && (openingNarration || (stage >= HUNT_STAGE && stage <= 4));
+  if (openingNarration) return;
+  const active = !options.mute && stage >= HUNT_STAGE && stage <= 4;
   const liveListening = stage === SOUND_STAGE && readyForSound && !canPlayRecordings()
     && soundAnswer !== soundQuestions[soundStep].answer;
   if (!active || liveListening || recordingPlay) {
@@ -380,14 +381,16 @@ function syncQuestMusic(retry = false) {
     if (!active) questMusicBlocked = false;
     return;
   }
-  const speaking = readingSoundQuestion || !voice.paused;
-  questMusic.volume = openingNarration ? .5 : (speaking ? .38 : 1);
+  questMusic.volume = readingSoundQuestion || !voice.paused ? .38 : 1;
   if (questMusicAttempt) return;
   if (questMusicBlocked && !retry) {
     questMusicButton.hidden = false;
     return;
   }
-  if (questMusic.error) {
+  if (questMusic.getAttribute('src') !== questMusicTrack) {
+    questMusic.src = questMusicTrack;
+    questMusic.loop = true;
+  } else if (questMusic.error) {
     questMusic.load();
   } else if (!questMusic.paused) {
     return;
@@ -409,6 +412,7 @@ function syncQuestMusic(retry = false) {
 
 questMusicButton.addEventListener('click', () => syncQuestMusic(true));
 questMusic.addEventListener('error', () => {
+  if (questMusic.getAttribute('src') !== questMusicTrack) return;
   questMusicBlocked = true;
   syncQuestMusic();
 });
@@ -448,6 +452,7 @@ function playExplanation(key) {
 
 function stopMedia() {
   clearTimeout(explanationTimer);
+  if (openingNarration) stopAudio(questMusic);
   openingNarration = false;
   recordingPlay = null;
   readingSoundQuestion = false;
@@ -539,7 +544,11 @@ const actions = {
     const startButton = screen.querySelector('[data-action="start"]');
     startButton.disabled = true;
     startButton.textContent = '開場朗讀中…';
-    playAudio(`assets/voice-opening-with-greeting.mp3?v=${release}`, { after: () => go(1) });
+    questMusic.volume = 1;
+    playAudio(`assets/voice-opening-with-greeting.mp3?v=${release}`, {
+      player: questMusic,
+      after: () => go(1),
+    });
   },
   showCultureCard: () => {
     stopMedia();
