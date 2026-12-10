@@ -552,7 +552,7 @@ const actions = {
     const startButton = screen.querySelector('[data-action="start"]');
     startButton.disabled = true;
     startButton.textContent = '開場朗讀中…';
-    playVoice('opening-with-greeting', { after: () => go(1) });
+    playAudio(`assets/voice-opening-with-greeting.mp3?v=${release}`, { after: () => go(1) });
   },
   showCultureCard: () => {
     stopMedia();
