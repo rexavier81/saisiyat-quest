@@ -393,7 +393,7 @@ function highlightPhrase(key) {
 function playPhrase(button) {
   const key = button.dataset.phrase;
   highlightPhrase(key);
-  playVoice(key, { after: () => highlightPhrase() });
+  playAudio(`assets/voice-${key}.mp3?v=${release}`, { after: () => highlightPhrase() });
 }
 
 function finishRewardSpeech() {
@@ -651,7 +651,7 @@ const actions = {
       return;
     }
     playRewardMusic();
-    playVoice('reward-sequence', {
+    playAudio(`assets/voice-reward-sequence.mp3?v=${release}`, {
       onTimeUpdate: time => highlightPhrase(rewardPhrases.find(({ start, end }) => start <= time && time < end)?.key),
       after: finishRewardSpeech,
     });
